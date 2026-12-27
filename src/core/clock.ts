@@ -132,3 +132,8 @@ export function dateSubDialAngle(date: Date): number {
 export function weekdaySubDialAngle(date: Date): number {
   return (date.getDay() / 7) * 360;
 }
+
+/** 24 小时子表盘指针角度：0 点在 0 度，一天转一整圈（每小时 360/24 度），分针随下位单位连续转动 */
+export function hour24SubDialAngle(date: Date): number {
+  return ((date.getHours() + date.getMinutes() / 60) / 24) * 360;
+}

@@ -13,6 +13,7 @@ import { facesVersion, listFaceOptions, type FaceOption } from '@/ui/faces/regis
 import FacePreview from '@/ui/components/FacePreview.vue';
 import MarketCard from './market/MarketCard.vue';
 import MarketDetail from './market/MarketDetail.vue';
+import FaceFullscreenViewer from './market/FaceFullscreenViewer.vue';
 import PluginInstallDialog from './PluginInstallDialog.vue';
 import { usePluginInstall } from './market/usePluginInstall';
 import type { MarketEntry } from './market/types';
@@ -47,6 +48,8 @@ const visible = ref(true);
 const activeTab = ref<'all' | 'builtin' | 'thirdparty'>('all');
 /** 当前详情页表盘 key（空为列表视图） */
 const detailKey = ref('');
+/** 全屏查看器目标表盘 key（空为关闭） */
+const fsKey = ref('');
 
 const install = usePluginInstall(() => props.hass);
 void install.refresh();
@@ -82,6 +85,10 @@ const allFaces = computed<MarketEntry[]>(() => {
 const builtinFaces = computed(() => allFaces.value.filter((f) => f.source === 'builtin'));
 const thirdpartyFaces = computed(() => allFaces.value.filter((f) => f.source === 'thirdparty'));
 const detailEntry = computed(() => allFaces.value.find((f) => f.key === detailKey.value) ?? null);
+
+/** 全屏查看器：表盘纯数据清单与起始下标（与「全部」Tab 同序） */
+const fsFaces = computed(() => allFaces.value.map((f) => ({ id: f.key, label: f.label })));
+const fsStartIndex = computed(() => Math.max(0, fsFaces.value.findIndex((f) => f.id === fsKey.value)));
 
 function openDetail(entry: MarketEntry): void {
   detailKey.value = entry.key;
@@ -132,13 +139,16 @@ function onHide(): void {
       @set-enabled="onSetEnabled(detailEntry, $event)"
     >
       <template #preview>
-        <FacePreview
-          :face-id="detailEntry.key"
-          :theme="theme"
-          :seconds="seconds ?? true"
-          :hour24="hour24 ?? true"
-          :zoom="2"
-        />
+        <div class="preview-wrap">
+          <FacePreview
+            :face-id="detailEntry.key"
+            :theme="theme"
+            :seconds="seconds ?? true"
+            :hour24="hour24 ?? true"
+            :zoom="2"
+          />
+          <button class="fs-open" @click="fsKey = detailEntry.key">全屏查看</button>
+        </div>
       </template>
     </MarketDetail>
 
@@ -214,6 +224,19 @@ function onHide(): void {
       @close="install.closeInstall()"
       @installed="install.refresh()"
     />
+
+    <!-- 全屏查看器（整屏渲染 + 翻页 + 缩放；Teleport 到 body 避免 Dialog transform 限制 fixed 定位） -->
+    <Teleport to="body">
+      <FaceFullscreenViewer
+        v-if="fsKey"
+        :faces="fsFaces"
+        :start-index="fsStartIndex"
+        :theme="theme"
+        :seconds="seconds ?? true"
+        :hour24="hour24 ?? true"
+        @close="fsKey = ''"
+      />
+    </Teleport>
   </Dialog>
 </template>
 
@@ -222,6 +245,27 @@ function onHide(): void {
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px 0;
+}
+.preview-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.fs-open {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.55);
+  color: #e8ecf2;
+  font-size: 12px;
+  cursor: pointer;
+}
+.fs-open:hover {
+  background: rgba(0, 0, 0, 0.8);
 }
 .face-grid {
   display: grid;

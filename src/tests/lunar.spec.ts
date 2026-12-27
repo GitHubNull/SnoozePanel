@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { solarToLunar, formatLunar } from '../core/lunar';
+import { solarToLunar, formatLunar, moonPhase, LUNAR_CYCLE } from '../core/lunar';
 
 describe('solarToLunar 农历换算', () => {
   it('2000-01-01 → 农历 1999 年冬月廿五', () => {
@@ -89,5 +89,38 @@ describe('formatLunar 农历格式化', () => {
 
   it('超范围日期返回空串', () => {
     expect(formatLunar(new Date(2101, 0, 1), '{lunar_month}')).toBe('');
+  });
+});
+
+describe('moonPhase 月相推算', () => {
+  it('正月初一 ≈ 新月（月龄 0、照亮 0）', () => {
+    const phase = moonPhase(new Date(2024, 1, 10, 0, 0)); // 2024-02-10 正月初一
+    expect(phase).not.toBeNull();
+    expect(phase!.age).toBe(0);
+    expect(phase!.angle).toBe(0);
+    expect(phase!.illumination).toBeCloseTo(0, 5);
+  });
+
+  it('正月十五 ≈ 满月（照亮接近 1）', () => {
+    const phase = moonPhase(new Date(2024, 1, 24, 0, 0)); // 2024-02-24 正月十五
+    expect(phase).not.toBeNull();
+    expect(phase!.age).toBe(14);
+    expect(phase!.illumination).toBeGreaterThan(0.99);
+  });
+
+  it('角度与月龄成正比（angle = age / 29.53059 * 360）', () => {
+    const phase = moonPhase(new Date(2024, 1, 24, 12, 0)); // 十五中午
+    expect(phase).not.toBeNull();
+    expect(phase!.angle).toBeCloseTo((phase!.age / LUNAR_CYCLE) * 360, 6);
+  });
+
+  it('时刻小数部分计入月龄（初一 12:00 → age 0.5）', () => {
+    const phase = moonPhase(new Date(2024, 1, 10, 12, 0));
+    expect(phase).not.toBeNull();
+    expect(phase!.age).toBe(0.5);
+  });
+
+  it('超出农历表范围返回 null', () => {
+    expect(moonPhase(new Date(2101, 0, 1))).toBeNull();
   });
 });

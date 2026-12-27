@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, isoWeekNumber, buildCalendarGrid, weekdayHeaders, formatClock } from '../core/clock';
+import { formatDate, isoWeekNumber, buildCalendarGrid, weekdayHeaders, formatClock, hour24SubDialAngle } from '../core/clock';
 
 describe('formatDate 日期格式模板', () => {
   const d = new Date(2026, 8, 11, 15, 30, 45); // 2026-09-11 周五
@@ -96,5 +96,23 @@ describe('formatClock 数字时钟', () => {
   it('12 小时制正午 12 点显示 12 PM', () => {
     const noon = new Date(2026, 8, 11, 12, 0, 0);
     expect(formatClock(noon, false, false)).toEqual({ main: '12:00', period: 'PM' });
+  });
+});
+
+describe('hour24SubDialAngle 24 小时子表盘', () => {
+  it('0 点在 0 度', () => {
+    expect(hour24SubDialAngle(new Date(2026, 8, 12, 0, 0))).toBe(0);
+  });
+
+  it('正午 12 点指向 180 度', () => {
+    expect(hour24SubDialAngle(new Date(2026, 8, 12, 12, 0))).toBe(180);
+  });
+
+  it('18 点指向 270 度', () => {
+    expect(hour24SubDialAngle(new Date(2026, 8, 12, 18, 0))).toBe(270);
+  });
+
+  it('分针随下位单位连续转动（12:30 = 187.5 度）', () => {
+    expect(hour24SubDialAngle(new Date(2026, 8, 12, 12, 30))).toBe(187.5);
   });
 });

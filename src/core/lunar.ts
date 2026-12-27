@@ -175,3 +175,31 @@ export function formatLunar(date: Date, format: string): string {
     .replace(/\{zodiac\}/g, l.zodiac)
     .replace(/\{year\}/g, String(l.year));
 }
+
+/** 朔望月平均周期（天） */
+export const LUNAR_CYCLE = 29.53059;
+
+/** 月相信息：月龄与月相盘角度 */
+export interface MoonPhase {
+  /** 月龄（天，0≈新月/朔，≈14.77 满月/望，周期 29.53） */
+  age: number;
+  /** 月相盘旋转角度（度，0=新月），供表盘月相窗口旋转月相盘 */
+  angle: number;
+  /** 照亮比例 0..1（0=新月，1=满月），供直接绘制月相盈亏 */
+  illumination: number;
+}
+
+/**
+ * 月相推算：以农历日近似月龄（初一≈朔、十五≈望），叠加当日时刻的小数部分。
+ * 超出农历表范围（1900-2100）返回 null。
+ */
+export function moonPhase(date: Date): MoonPhase | null {
+  const lunar = solarToLunar(date);
+  if (!lunar) return null;
+  const dayFraction = (date.getHours() + date.getMinutes() / 60) / 24;
+  const age = (lunar.day - 1 + dayFraction) % LUNAR_CYCLE;
+  const angle = (age / LUNAR_CYCLE) * 360;
+  // 照亮比例：朔=0、望=1 的余弦曲线
+  const illumination = (1 - Math.cos((2 * Math.PI * age) / LUNAR_CYCLE)) / 2;
+  return { age, angle, illumination };
+}
