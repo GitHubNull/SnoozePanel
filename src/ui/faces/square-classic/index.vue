@@ -1,248 +1,182 @@
 <script setup lang="ts">
 /**
- * 方形经典表盘：方形机械腕表质感（品质标杆级）。
+ * 方形经典（照片级实物拟物版：AI 照片底图 + SVG 动态层）。
  *
- * 结构：多层金属表壳（外圈拉丝 + 倒角 + 内圈抛光）+
- *       内凹奶白表盘（径向渐变 + 日内瓦环形纹理 + 暗角）+
- *       立体金属时标（3/6/9/12 双方块 + 夜光点）+
- *       外圈分钟刻度环 + 镂空剑形指针（夜光内嵌 + 抛光高光）+
- *       纤细秒针 + 金质中心轴。
- *
- * 主题：midnight 用暖玫瑰金表壳；paper 用古铜金表壳。
+ * 底图：assets/faces/square-classic.webp（Kling v4 图生图生成并去角标：玫瑰金圆角方形阶梯表壳 +
+ *       象牙香槟放射日芒盘 + 立体玫瑰金条钉时标 + 6 点位偏上内凹唱片纹空白小秒盘 + 窄黑珐琅轨道带；
+ *       原图无指针、无数字、无文字）。表壳外背景已做透明 alpha 切图（洪泛填充外部黑区），
+ *       深夜/宣纸任何主题底色下表壳外均无黑方底或黑角。
+ * SVG 动态层：黑色珐琅 chemin de fer 铁轨双轨分钟刻度环（沿圆角矩形中心线按弧长等距 60 格 + 法线刻度，
+ *             12/3/6/9 主刻度清晰对齐）+ SNOOZEPANEL / AUTOMATIC 油墨印刷铭文 + 6 点位小秒盘
+ *             （60 秒小秒针真实走时，SubSeconds）+ 立体玫瑰金太妃时分针（SquareHands，零滤镜偏移实色影）
+ *             + 盘面光照叠加 dialLight（Z 平面融合）。
+ * 实测几何（1024 坐标系）：轨道中心线圆角矩形中心 (512, 504.5)，半宽 297、半高 302、圆角 r=132；
+ * 内镂空半宽 283 / 半高 289 / r=118，外覆盖半宽 311 / 半高 315 / r=146（圆角弧拟合验证四角零残留）。
+ * 小秒盘牛眼中心经角方差最小化实测为 (511.5, 651.0)，内盘面半径 r=101。
  */
-import { computed, useId } from 'vue';
-import { clockHands } from '@/core/clock';
+import { useId } from 'vue';
 import type { FaceProps } from '../types';
+import SubSeconds from './SubSeconds.vue';
+import SquareHands from './SquareHands.vue';
+import dialUrl from '../../../../assets/faces/square-classic.webp';
 
-const props = defineProps<FaceProps>();
+defineProps<FaceProps>();
 
 const uid = useId();
 const id = (name: string) => `${name}-${uid}`;
 
-const hands = computed(() => clockHands(props.now));
+/** 圆角矩形闭合 path（局部圆弧 A 指令顺时针） */
+function rrectPath(cx: number, cy: number, hw: number, hh: number, r: number): string {
+  const x0 = cx - hw;
+  const y0 = cy - hh;
+  const x1 = cx + hw;
+  const y1 = cy + hh;
+  return (
+    `M${x0 + r},${y0} L${x1 - r},${y0} A${r},${r} 0 0 1 ${x1},${y0 + r} L${x1},${y1 - r} ` +
+    `A${r},${r} 0 0 1 ${x1 - r},${y1} L${x0 + r},${y1} A${r},${r} 0 0 1 ${x0},${y1 - r} ` +
+    `L${x0},${y0 + r} A${r},${r} 0 0 1 ${x0 + r},${y0} Z`
+  );
+}
 
-/** 主题化金属调色板 */
-const palette = computed(() =>
-  props.theme.key === 'paper'
-    ? {
-        caseLight: '#e9cf96',
-        caseMid: '#c69a54',
-        caseDark: '#8a6432',
-        caseEdge: '#7a5628',
-        caseDeep: '#5a3d1e',
-        mark: '#b98a4e',
-        dialTop: '#fbf7ee',
-        dialMid: '#f1e9d8',
-        dialEdge: '#dccdb0',
-        ink: '#3f3428',
-        shadow: 'rgba(60, 45, 30, 0.4)',
-        hand: '#c69a54',
-        handEdge: '#8a6432',
-        lume: '#fbe9c4',
-        second: '#b3543a',
-        secondTip: '#8b2020',
+// 轨道中心线圆角矩形参数（覆盖带内外对称同心理）
+const TCX = 512;
+const TCY = 504.5;
+const HW = 297;
+const HH = 302;
+const RC = 132;
+const SX = HW - RC; // 上/下直段半长（相对中心线）
+const SY = HH - RC; // 左/右直段半长
+
+// 覆盖环带复合 path（evenodd 挖内框）
+const trackBandD =
+  rrectPath(TCX, TCY, 311, 315, 146) + ' ' + rrectPath(TCX, TCY, 283, 289, 118);
+
+/** 沿圆角矩形周长按弧长参数 s 取点与外法线（从顶直段左端 (cx-sx, cy-hh) 起顺时针） */
+function perimeterPoint(s: number): { x: number; y: number; nx: number; ny: number } {
+  const arcL = (Math.PI / 2) * RC;
+  const segs: { kind: 'line' | 'arc'; len: number; x0?: number; y0?: number; dx?: number; dy?: number; nx?: number; ny?: number; ccx?: number; ccy?: number; a0?: number }[] = [
+    { kind: 'line', len: 2 * SX, x0: TCX - SX, y0: TCY - HH, dx: 1, dy: 0, nx: 0, ny: -1 },
+    { kind: 'arc', len: arcL, ccx: TCX + SX, ccy: TCY - SY, a0: -Math.PI / 2 },
+    { kind: 'line', len: 2 * SY, x0: TCX + HW, y0: TCY - SY, dx: 0, dy: 1, nx: 1, ny: 0 },
+    { kind: 'arc', len: arcL, ccx: TCX + SX, ccy: TCY + SY, a0: 0 },
+    { kind: 'line', len: 2 * SX, x0: TCX + SX, y0: TCY + HH, dx: -1, dy: 0, nx: 0, ny: 1 },
+    { kind: 'arc', len: arcL, ccx: TCX - SX, ccy: TCY + SY, a0: Math.PI / 2 },
+    { kind: 'line', len: 2 * SY, x0: TCX - HW, y0: TCY + SY, dx: 0, dy: -1, nx: -1, ny: 0 },
+    { kind: 'arc', len: arcL, ccx: TCX - SX, ccy: TCY - SY, a0: Math.PI },
+  ];
+  const total = segs.reduce((acc, sg) => acc + sg.len, 0);
+  let dist = ((s % total) + total) % total;
+  for (const sg of segs) {
+    if (dist <= sg.len || sg === segs[segs.length - 1]) {
+      const t = sg.len > 0 ? dist / sg.len : 0;
+      if (sg.kind === 'line') {
+        return { x: (sg.x0 ?? 0) + (sg.dx ?? 0) * dist, y: (sg.y0 ?? 0) + (sg.dy ?? 0) * dist, nx: sg.nx ?? 0, ny: sg.ny ?? 0 };
       }
-    : {
-        caseLight: '#e8c9a0',
-        caseMid: '#c8876a',
-        caseDark: '#8f5a41',
-        caseEdge: '#7a4a33',
-        caseDeep: '#4a2e1e',
-        mark: '#e8c9a0',
-        dialTop: '#faf6ec',
-        dialMid: '#f3ede2',
-        dialEdge: '#e4dbc8',
-        ink: '#4a3f33',
-        shadow: 'rgba(0, 0, 0, 0.5)',
-        hand: '#c8876a',
-        handEdge: '#7a4a33',
-        lume: '#fbe9c4',
-        second: '#5ea0ff',
-        secondTip: '#8b2020',
-      },
-);
-
-// 12 立体时标（3/6/9/12 为双方块）
-const hourMarks = Array.from({ length: 12 }, (_, i) => ({
-  angle: i * 30,
-  double: i % 3 === 0,
-}));
-
-// 外圈分钟刻度（60 个）
-const minuteTicks = Array.from({ length: 60 }, (_, i) => ({ angle: i * 6, major: i % 5 === 0 }));
-
-// 表盘同心环形装饰纹理（日内瓦纹意象）
-const dialRings = Array.from({ length: 13 }, (_, i) => 24 + i * 5);
-
-/** 镂空剑形指针 path */
-function skeletonSword(len: number, tail: number, w: number): string {
-  const tip = `100,${100 - len}`;
-  const tailY = 100 + tail;
-  return [
-    `M${tip}`,
-    `L${100 + w},${100 - len * 0.35}`,
-    `L${100 + w * 0.4},${tailY}`,
-    `L${100 - w * 0.4},${tailY}`,
-    `L${100 - w},${100 - len * 0.35}`,
-    'Z',
-  ].join(' ');
+      const ang = (sg.a0 ?? 0) + t * (Math.PI / 2);
+      const nx = Math.cos(ang);
+      const ny = Math.sin(ang);
+      return { x: (sg.ccx ?? 0) + RC * nx, y: (sg.ccy ?? 0) + RC * ny, nx, ny };
+    }
+    dist -= sg.len;
+  }
+  return { x: TCX, y: TCY - HH, nx: 0, ny: -1 };
 }
 
-/** 夜光内嵌线 */
-function lumeLine(len: number, tail: number): string {
-  return `M100,${100 - len * 0.88} L100,${100 + tail * 0.5}`;
-}
+const PERIMETER = 4 * (SX + SY) + 2 * Math.PI * RC;
+const TICK_STEP = PERIMETER / 60;
+const TICK_OFFSET = SX; // 使 0 号刻度落在正上方顶直段中点
 
-const hourHand = skeletonSword(50, 16, 7);
-const minuteHand = skeletonSword(70, 18, 6);
-const hourLume = lumeLine(50, 16);
-const minuteLume = lumeLine(70, 18);
+// 60 根铁轨刻度（沿中心线 -11..+11 连接内外轨道线；逢 5 加粗）
+const railTicks = Array.from({ length: 60 }, (_, i) => {
+  const p = perimeterPoint(i * TICK_STEP + TICK_OFFSET);
+  const major = i % 5 === 0;
+  const a = -11;
+  const b = 11;
+  return {
+    deg: i * 6,
+    major,
+    x1: p.x + p.nx * a,
+    y1: p.y + p.ny * a,
+    x2: p.x + p.nx * b,
+    y2: p.y + p.ny * b,
+  };
+});
+
+// 6 点位小秒盘实测牛眼中心与内盘面半径
+const SS = { cx: 511.5, cy: 651.0, r: 101 };
+// 主针轴心（与轨道中心线及日芒中心一致）
+const CX = 512;
+const CY = 504.5;
 </script>
 
 <template>
-  <div class="face-square-classic" :style="{ filter: `drop-shadow(0 10px 32px ${palette.shadow})` }">
-    <svg viewBox="0 0 200 200" aria-hidden="true">
+  <div class="face-square-classic">
+    <svg viewBox="0 0 1024 1024" aria-hidden="true">
       <defs>
-        <!-- 表壳金属拉丝渐变（多段 stop 模拟拉丝反光） -->
-        <linearGradient :id="id('case')" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" :stop-color="palette.caseLight" />
-          <stop offset="22%" :stop-color="palette.caseMid" />
-          <stop offset="48%" :stop-color="palette.caseDark" />
-          <stop offset="72%" :stop-color="palette.caseMid" />
-          <stop offset="100%" :stop-color="palette.caseDark" />
+        <linearGradient :id="id('trackEnamel')" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#211f26" />
+          <stop offset="50%" stop-color="#17161c" />
+          <stop offset="100%" stop-color="#0f0e14" />
         </linearGradient>
-        <!-- 表壳内侧暗部（营造内凹深度） -->
-        <linearGradient :id="id('caseInner')" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" :stop-color="palette.caseDeep" stop-opacity="0.6" />
-          <stop offset="30%" :stop-color="palette.caseDeep" stop-opacity="0.1" />
-          <stop offset="70%" :stop-color="palette.caseDeep" stop-opacity="0.1" />
-          <stop offset="100%" :stop-color="palette.caseDeep" stop-opacity="0.5" />
-        </linearGradient>
-        <!-- 镜面高光（左上） -->
-        <linearGradient :id="id('gloss')" x1="0.08" y1="0" x2="0.78" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42" />
-          <stop offset="40%" stop-color="#ffffff" stop-opacity="0.06" />
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-        </linearGradient>
-        <!-- 表盘奶白径向渐变 -->
-        <radialGradient :id="id('dial')" cx="0.5" cy="0.42" r="0.78">
-          <stop offset="0%" :stop-color="palette.dialTop" />
-          <stop offset="68%" :stop-color="palette.dialMid" />
-          <stop offset="100%" :stop-color="palette.dialEdge" />
-        </radialGradient>
-        <!-- 表盘边缘暗角 -->
-        <radialGradient :id="id('vignette')" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="68%" stop-color="#000000" stop-opacity="0" />
-          <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
-        </radialGradient>
-        <!-- 立体时标金属渐变 -->
-        <linearGradient :id="id('mark')" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" :stop-color="palette.caseLight" />
-          <stop offset="100%" :stop-color="palette.caseMid" />
-        </linearGradient>
-        <!-- 指针金属渐变 -->
-        <linearGradient :id="id('hand')" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" :stop-color="palette.handEdge" />
-          <stop offset="50%" :stop-color="palette.hand" />
-          <stop offset="100%" :stop-color="palette.handEdge" />
-        </linearGradient>
-        <!-- 中心轴径向渐变 -->
-        <radialGradient :id="id('pin')" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0%" :stop-color="palette.caseLight" />
-          <stop offset="60%" :stop-color="palette.hand" />
-          <stop offset="100%" :stop-color="palette.handEdge" />
+        <!-- 静态印刷油墨渗化（不包运动指针） -->
+        <filter :id="id('ink')" x="-5%" y="-5%" width="110%" height="110%">
+          <feGaussianBlur stdDeviation="0.5" />
+        </filter>
+        <!-- 盘面光照叠加（统一印刷与底图光影） -->
+        <radialGradient :id="id('dialLight')" cx="0.5" cy="0.4" r="0.65">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.05" />
+          <stop offset="65%" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="100%" stop-color="#2a1408" stop-opacity="0.09" />
         </radialGradient>
       </defs>
 
-      <!-- ═══ 表壳（4 层叠加营造立体感） ═══ -->
-      <!-- 底层：金属拉丝主体 -->
-      <rect x="4" y="4" width="192" height="192" rx="32" :fill="`url(#${id('case')})`" />
-      <!-- 内侧暗部：内凹深度 -->
-      <rect x="4" y="4" width="192" height="192" rx="32" :fill="`url(#${id('caseInner')})`" />
-      <!-- 镜面高光 -->
-      <rect x="4" y="4" width="192" height="192" rx="32" :fill="`url(#${id('gloss')})`" />
-      <!-- 外沿倒角亮线 -->
-      <rect x="4" y="4" width="192" height="192" rx="32" fill="none" :stroke="palette.caseLight" stroke-width="1" opacity="0.55" />
-      <!-- 内沿倒角暗线 -->
-      <rect x="12" y="12" width="176" height="176" rx="26" fill="none" :stroke="palette.caseEdge" stroke-width="1.2" opacity="0.7" />
-      <!-- 内沿抛光亮线 -->
-      <rect x="14" y="14" width="172" height="172" rx="24" fill="none" :stroke="palette.caseLight" stroke-width="0.4" opacity="0.3" />
+      <!-- 1. 照片级圆角方形底图（自带表壳外透明 alpha） -->
+      <image :href="dialUrl" x="0" y="0" width="1024" height="1024" />
 
-      <!-- ═══ 内凹表盘 ═══ -->
-      <rect x="18" y="18" width="164" height="164" rx="20" :fill="`url(#${id('dial')})`" />
-      <!-- 日内瓦环形纹理 -->
-      <g fill="none" :stroke="palette.ink" stroke-width="0.4" opacity="0.05">
-        <circle v-for="r in dialRings" :key="r" cx="100" cy="100" :r="r" />
-      </g>
-      <!-- 表盘暗角 -->
-      <rect x="18" y="18" width="164" height="164" rx="20" :fill="`url(#${id('vignette')})`" />
-      <!-- 表盘内沿阴影线（增强内凹感） -->
-      <rect x="18" y="18" width="164" height="164" rx="20" fill="none" :stroke="palette.caseDeep" stroke-width="1" opacity="0.25" />
-      <rect x="20" y="20" width="160" height="160" rx="18" fill="none" :stroke="palette.caseLight" stroke-width="0.3" opacity="0.2" />
-
-      <!-- ═══ 外圈分钟刻度环 ═══ -->
-      <g>
+      <!-- 2. 铁轨双轨分钟环带（覆盖底图原轨道带，法线刻度与轨道线严格自洽） -->
+      <path :d="trackBandD" :fill="`url(#${id('trackEnamel')})`" fill-rule="evenodd" />
+      <rect :x="TCX - HW - 11" :y="TCY - HH - 11" :width="(HW + 11) * 2" :height="(HH + 11) * 2" :rx="RC + 11" fill="none" stroke="#efe5d4" stroke-width="1.2" opacity="0.85" />
+      <rect :x="TCX - HW + 11" :y="TCY - HH + 11" :width="(HW - 11) * 2" :height="(HH - 11) * 2" :rx="RC - 11" fill="none" stroke="#efe5d4" stroke-width="1.1" opacity="0.8" />
+      <g :filter="`url(#${id('ink')})`" opacity="0.96">
         <line
-          v-for="t in minuteTicks"
-          :key="t.angle"
-          x1="100" y1="24" :x2="100" :y2="t.major ? 30 : 27"
-          :stroke="palette.ink" :stroke-width="t.major ? 1.3 : 0.6" :opacity="t.major ? 0.75 : 0.35"
-          :transform="`rotate(${t.angle} 100 100)`"
+          v-for="t in railTicks" :key="t.deg"
+          :x1="t.x1" :y1="t.y1" :x2="t.x2" :y2="t.y2"
+          stroke="#f2e8d8" :stroke-width="t.major ? 2.6 : 1.2" :stroke-linecap="'butt'"
         />
+        <text :x="CX" y="356" class="brand" text-anchor="middle" dominant-baseline="central">SNOOZEPANEL</text>
+        <text :x="CX" y="384" class="sub-brand" text-anchor="middle" dominant-baseline="central">AUTOMATIC</text>
       </g>
 
-      <!-- ═══ 立体时标（带夜光点） ═══ -->
-      <g v-for="m in hourMarks" :key="m.angle" :transform="`rotate(${m.angle} 100 100)`">
-        <!-- 时标阴影（营造浮起感） -->
-        <template v-if="m.double">
-          <rect x="93.5" y="34.5" width="5.5" height="11" rx="1" :fill="palette.caseDeep" opacity="0.3" />
-          <rect x="101" y="34.5" width="5.5" height="11" rx="1" :fill="palette.caseDeep" opacity="0.3" />
-          <rect x="93" y="34" width="5.5" height="11" rx="1" :fill="`url(#${id('mark')})`" :stroke="palette.caseEdge" stroke-width="0.5" />
-          <rect x="100.5" y="34" width="5.5" height="11" rx="1" :fill="`url(#${id('mark')})`" :stroke="palette.caseEdge" stroke-width="0.5" />
-          <!-- 夜光点 -->
-          <circle cx="96" cy="44" r="1.2" :fill="palette.lume" opacity="0.7" />
-          <circle cx="103.5" cy="44" r="1.2" :fill="palette.lume" opacity="0.7" />
-        </template>
-        <template v-else>
-          <rect x="97" y="34.5" width="5.5" height="11" rx="1" :fill="palette.caseDeep" opacity="0.3" />
-          <rect x="96.5" y="34" width="5.5" height="11" rx="1" :fill="`url(#${id('mark')})`" :stroke="palette.caseEdge" stroke-width="0.5" />
-          <circle cx="99.5" cy="44" r="1.2" :fill="palette.lume" opacity="0.7" />
-        </template>
-      </g>
+      <!-- 3. 6 点位小秒盘（小秒针与真实秒数同步） -->
+      <SubSeconds :cx="SS.cx" :cy="SS.cy" :r="SS.r" :now="now" />
 
-      <!-- ═══ 镂空剑形指针（夜光内嵌 + 抛光高光） ═══ -->
-      <!-- 时针 -->
-      <g :transform="`rotate(${hands.hour} 100 100)`">
-        <path :d="hourHand" :fill="palette.hand" fill-opacity="0.28" :stroke="palette.hand" stroke-width="1.6" stroke-linejoin="round" />
-        <path :d="hourLume" :stroke="palette.lume" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
-        <path :d="hourHand" fill="none" :stroke="palette.caseLight" stroke-width="0.5" stroke-linejoin="round" opacity="0.5" />
-      </g>
-      <!-- 分针 -->
-      <g :transform="`rotate(${hands.minute} 100 100)`">
-        <path :d="minuteHand" :fill="palette.hand" fill-opacity="0.24" :stroke="palette.hand" stroke-width="1.4" stroke-linejoin="round" />
-        <path :d="minuteLume" :stroke="palette.lume" stroke-width="1.3" stroke-linecap="round" opacity="0.5" />
-        <path :d="minuteHand" fill="none" :stroke="palette.caseLight" stroke-width="0.45" stroke-linejoin="round" opacity="0.45" />
-      </g>
+      <!-- 4. 盘面光照叠加 -->
+      <rect :x="228" :y="215" width="568" height="580" rx="118" :fill="`url(#${id('dialLight')})`" pointer-events="none" />
 
-      <!-- ═══ 秒针（纤细 + 末端深红圆点） ═══ -->
-      <g v-if="seconds" :transform="`rotate(${hands.second} 100 100)`">
-        <line x1="100" y1="112" x2="100" y2="26" :stroke="palette.second" stroke-width="1.2" stroke-linecap="round" />
-        <circle cx="100" cy="32" r="2.4" :fill="palette.secondTip" />
-      </g>
-
-      <!-- ═══ 中心轴（金质 + 镜面点） ═══ -->
-      <circle cx="100" cy="100" r="5" :fill="`url(#${id('pin')})`" />
-      <circle cx="100" cy="100" r="5" fill="none" :stroke="palette.caseLight" stroke-width="0.5" opacity="0.6" />
-      <circle cx="100" cy="100" r="2.2" :fill="palette.caseDeep" />
-      <circle cx="99" cy="99" r="0.9" fill="#f4dcc0" opacity="0.85" />
+      <!-- 5. 玫瑰金太妃时分针（最上层，零滤镜偏移实色影） -->
+      <SquareHands :now="now" :cx="CX" :cy="CY" :hour-len="212" :minute-len="292" />
     </svg>
   </div>
 </template>
 
 <style scoped>
 .face-square-classic {
-  width: clamp(220px, 48cqmin, 480px);
-  height: clamp(220px, 48cqmin, 480px);
+  width: clamp(240px, 52cqmin, 520px);
+  height: clamp(240px, 52cqmin, 520px);
 }
 svg { width: 100%; height: 100%; display: block; }
+.brand {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  fill: #3d2214;
+}
+.sub-brand {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  fill: #5d3622;
+}
 </style>

@@ -5,7 +5,7 @@
  * 底图：assets/faces/openheart.webp（AI 生成的精钢壳 + 暖白盘 + 蓝色剑形时标 +
  *       钢珠分钟轨 + 顶部日芒纹空子盘 + 左右空子盘 + 6 点位金摆轮机芯开心窗）。
  * SVG 覆盖：顶部 24 小时数字环（24/2/…/22 + 点，真实小时蓝箭头针）/ 左星期 1–7 子盘
- *           （真实星期叶形针）/ 右日期 1–31 奇数字环（真实日期叶形针）/ 开心窗 60 秒刻度环
+ *           （真实星期叶形针）/ 右日期 31 日刻度环 + 5..30 数字（真实日期叶形针）/ 开心窗 60 秒刻度环
  *           （60 格印刷刻度线 + 5/10/20/25/35/40/50/55/60 读数，真实秒针扫过）/ 外圈刻度点改做旧蓝宝石
  *           （底图银珠已抹除；5 处大颗 + 其余全圈小颗）/ AUTOMATIC · SNOOZEPANEL 铭文 /
  *           蓝钢夜光太妃针（OpenHeartHands）。
@@ -67,20 +67,30 @@ const weekDots = Array.from({ length: 7 }, (_, i) => {
   return { x: SUB_L.x + 78 * Math.cos(rad), y: SUB_L.y + 78 * Math.sin(rad) };
 });
 
-// —— 右日期子盘：1–31 奇数布环（0.81R），数字间布点 ——
-const dateNums = Array.from({ length: 16 }, (_, i) => {
-  const day = i * 2 + 1;
+// —— 右日期子盘：31 根日刻度沿外环 + 6 个正立数字（5/10/15/20/25/30），间距充裕零叠字 ——
+const DATE_TICK_IN = 94.5;
+const DATE_TICK_MAJOR_IN = 92.5;
+const DATE_TICK_OUT = 99.5;
+const dateTicks = Array.from({ length: 31 }, (_, i) => {
+  const day = i + 1;
+  const a = ((day - 1) / 31) * 360;
+  const rad = ((a - 90) * Math.PI) / 180;
+  const major = day % 5 === 0;
+  const r1 = major ? DATE_TICK_MAJOR_IN : DATE_TICK_IN;
+  return {
+    day,
+    major,
+    x1: SUB_R.x + r1 * Math.cos(rad),
+    y1: SUB_R.y + r1 * Math.sin(rad),
+    x2: SUB_R.x + DATE_TICK_OUT * Math.cos(rad),
+    y2: SUB_R.y + DATE_TICK_OUT * Math.sin(rad),
+  };
+});
+const DATE_NUM_R = 82;
+const dateNums = [5, 10, 15, 20, 25, 30].map((day) => {
   const angle = ((day - 1) / 31) * 360;
   const rad = ((angle - 90) * Math.PI) / 180;
-  return { text: String(day), x: SUB_R.x + 88 * Math.cos(rad), y: SUB_R.y + 88 * Math.sin(rad) };
-});
-const dateDots = Array.from({ length: 16 }, (_, i) => {
-  // 相邻奇数日标签的中点角（最后一个点落在 31 与 1 之间 354.2°，不压住“1”）
-  const a1 = ((2 * i) / 31) * 360;
-  const a2 = i === 15 ? 360 : (((2 * i + 2) / 31) * 360);
-  const angle = (a1 + a2) / 2;
-  const rad = ((angle - 90) * Math.PI) / 180;
-  return { x: SUB_R.x + 88 * Math.cos(rad), y: SUB_R.y + 88 * Math.sin(rad) };
+  return { text: String(day), x: SUB_R.x + DATE_NUM_R * Math.cos(rad), y: SUB_R.y + DATE_NUM_R * Math.sin(rad) };
 });
 
 // —— 开心窗 60 秒刻度环：紧贴金圈外缘；金属圆珠位改画印刷刻度线 ——
@@ -277,11 +287,15 @@ function leafHand(cx: number, cy: number, len: number): string {
           <text :x="n.x" :y="n.y" class="week-label" fill="#1c1c1e" text-anchor="middle" dominant-baseline="central">{{ n.text }}</text>
         </g>
         <circle v-for="(d, i) in weekDots" :key="`wkd-${i}`" :cx="d.x" :cy="d.y" r="2.6" fill="#1c1c1e" />
-        <!-- 右日期 1–31 奇数 + 点位 -->
+        <!-- 右日期 1–31 日刻度环 + 5/10/15/20/25/30 正立数字（无点位混排，零碰撞） -->
+        <line
+          v-for="t in dateTicks" :key="`dt-${t.day}`"
+          :x1="t.x1" :y1="t.y1" :x2="t.x2" :y2="t.y2"
+          stroke="#1c1c1e" :stroke-width="t.major ? 2.2 : 1.2" :opacity="t.major ? 0.9 : 0.6"
+        />
         <g v-for="n in dateNums" :key="`dt-${n.text}`">
           <text :x="n.x" :y="n.y" class="date-label" fill="#1c1c1e" text-anchor="middle" dominant-baseline="central">{{ n.text }}</text>
         </g>
-        <circle v-for="(d, i) in dateDots" :key="`dtd-${i}`" :cx="d.x" :cy="d.y" r="2.8" fill="#1c1c1e" />
         <!-- 开心窗 60 秒刻度环（紧贴金圈外缘：每格 1 秒刻度，逢 5 加粗；5/10/20/25/35/40/50/55/60 处改数字读数） -->
         <line
           v-for="t in secRingTicks" :key="t.angle"
@@ -365,7 +379,7 @@ svg { width: 100%; height: 100%; display: block; }
 }
 .date-label {
   font-family: 'Times New Roman', 'Songti SC', serif;
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 700;
 }
 .sec-label {

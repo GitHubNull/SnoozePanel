@@ -183,9 +183,9 @@ const barFill = computed(() => BAR_W * secProgress.value);
       <line x1="40" y1="122" x2="160" y2="122" :stroke="palette.border" stroke-width="0.6" opacity="0.4" />
       <line x1="65" y1="122" x2="135" y2="122" :stroke="palette.accent" stroke-width="0.8" opacity="0.3" />
 
-      <!-- ═══ 信息区：日期 + 星期 ═══ -->
-      <rect x="40" y="134" width="120" height="28" rx="7" :fill="palette.infoBg" />
-      <rect x="40" y="134" width="120" height="28" rx="7" fill="none" :stroke="palette.border" stroke-width="0.4" opacity="0.3" />
+      <!-- ═══ 信息区：日期 + 星期（胶囊加宽至 136，给文字左右各留 ≥12 单位内边距，仍在内屏 20..180 内） ═══ -->
+      <rect x="32" y="134" width="136" height="28" rx="7" :fill="palette.infoBg" />
+      <rect x="32" y="134" width="136" height="28" rx="7" fill="none" :stroke="palette.border" stroke-width="0.4" opacity="0.3" />
       <text
         x="100" y="152"
         text-anchor="middle"

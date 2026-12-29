@@ -44,7 +44,8 @@ function cathedralHalf(len: number, tail: number, w: number, side: 1 | -1): stri
   ].join(' ');
 }
 
-const hour = { len: 200, tail: 56, w: 27 };
+// 时针加长至 248（用户批注原 200 太短），保持教堂针比例缩放
+const hour = { len: 248, tail: 58, w: 28 };
 const minute = { len: 310, tail: 64, w: 22 };
 </script>
 
@@ -62,26 +63,32 @@ const minute = { len: 310, tail: 64, w: 22 };
         <stop offset="0%" stop-color="#c09b45" />
         <stop offset="100%" stop-color="#7c5e1c" />
       </linearGradient>
-      <!-- 指针投影 -->
-      <filter :id="id('hshadow')" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-        <feDropShadow dx="4" dy="7" stdDeviation="6" flood-color="#000000" flood-opacity="0.55" />
-      </filter>
     </defs>
 
+    <!-- 指针投影全部改用无滤镜偏移实色剪影：大区域 feDropShadow 离屏缓存叠加多层 CSS 旋转层会产生残影/旧针重影 -->
     <!-- 时针：左右棱面 + 中脊刻线 + 深色描边（机芯底上保可读） -->
-    <g :transform="`rotate(${hands.hour} ${CX} ${CY})`" :filter="`url(#${id('hshadow')})`">
+    <g :transform="`rotate(${hands.hour} ${CX} ${CY})`">
+      <g transform="translate(4 6)" opacity="0.45">
+        <path :d="cathedralHalf(hour.len, hour.tail, hour.w, -1)" fill="#000000" />
+        <path :d="cathedralHalf(hour.len, hour.tail, hour.w, 1)" fill="#000000" />
+      </g>
       <path :d="cathedralHalf(hour.len, hour.tail, hour.w, -1)" :fill="`url(#${id('hl')})`" stroke="#3a2a08" stroke-width="1.6" />
       <path :d="cathedralHalf(hour.len, hour.tail, hour.w, 1)" :fill="`url(#${id('hd')})`" stroke="#3a2a08" stroke-width="1.6" />
       <line :x1="CX" :y1="CY - hour.len * 0.82" :x2="CX" :y2="CY + hour.tail * 0.6" stroke="#4a3410" stroke-width="4" stroke-linecap="round" opacity="0.55" />
     </g>
     <!-- 分针 -->
-    <g :transform="`rotate(${hands.minute} ${CX} ${CY})`" :filter="`url(#${id('hshadow')})`">
+    <g :transform="`rotate(${hands.minute} ${CX} ${CY})`">
+      <g transform="translate(4 6)" opacity="0.45">
+        <path :d="cathedralHalf(minute.len, minute.tail, minute.w, -1)" fill="#000000" />
+        <path :d="cathedralHalf(minute.len, minute.tail, minute.w, 1)" fill="#000000" />
+      </g>
       <path :d="cathedralHalf(minute.len, minute.tail, minute.w, -1)" :fill="`url(#${id('hl')})`" stroke="#3a2a08" stroke-width="1.5" />
       <path :d="cathedralHalf(minute.len, minute.tail, minute.w, 1)" :fill="`url(#${id('hd')})`" stroke="#3a2a08" stroke-width="1.5" />
       <line :x1="CX" :y1="CY - minute.len * 0.82" :x2="CX" :y2="CY + minute.tail * 0.6" stroke="#4a3410" stroke-width="3.4" stroke-linecap="round" opacity="0.5" />
     </g>
-    <!-- 秒针（纤细金针 + 镂空圆环配重） -->
-    <g v-if="seconds" :transform="`rotate(${hands.second} ${CX} ${CY})`" :filter="`url(#${id('hshadow')})`">
+    <!-- 秒针（纤细金针 + 镂空圆环配重，无滤镜零残影） -->
+    <g v-if="seconds" :transform="`rotate(${hands.second} ${CX} ${CY})`">
+      <line :x1="CX + 2.5" :y1="CY + 73" :x2="CX + 2.5" :y2="CY - 371" stroke="#000000" stroke-width="4.5" stroke-linecap="round" opacity="0.4" />
       <line :x1="CX" :y1="CY + 72" :x2="CX" :y2="CY - 372" stroke="#e8c87a" stroke-width="4" stroke-linecap="round" />
       <circle :cx="CX" :cy="CY + 58" r="10" fill="none" stroke="#e8c87a" stroke-width="4" />
     </g>

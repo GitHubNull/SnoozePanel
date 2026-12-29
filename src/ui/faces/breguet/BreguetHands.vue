@@ -20,9 +20,26 @@ const id = (name: string) => `${name}-${uid}`;
 const CX = 511;
 const CY = 515;
 
-// 针参数：杆长 / 尾长 / 圆环中心距轴距离 / 圆环半径 / 杆宽
-const hour = { len: 208, tail: 58, ringAt: 168, ringR: 21, w: 11 };
-const minute = { len: 338, tail: 66, ringAt: 290, ringR: 18, w: 9 };
+// 针参数：杆长 / 尾长 / 圆环中心距轴距离 / 圆环半径 / 杆宽（用户批注原杆宽太细且不可见，整体加粗）
+const hour = { len: 212, tail: 58, ringAt: 168, ringR: 23, w: 17 };
+const minute = { len: 338, tail: 66, ringAt: 290, ringR: 19, w: 14 };
+
+/**
+ * 锥形针杆 path（有非零宽度包围盒，渐变 fill 稳定绘制）。
+ * 注意：不要用带 objectBoundingBox 渐变的 <line> 画针杆——竖线 bbox 宽为 0，渐变描边不绘制导致针杆隐形。
+ */
+function shaftPath(len: number, tail: number, w: number): string {
+  const hw = w / 2;
+  return [
+    `M${CX},${CY - len}`,
+    `L${CX + hw * 0.78},${CY - len * 0.5}`,
+    `L${CX + hw},${CY + tail - 10}`,
+    `L${CX},${CY + tail}`,
+    `L${CX - hw},${CY + tail - 10}`,
+    `L${CX - hw * 0.78},${CY - len * 0.5}`,
+    'Z',
+  ].join(' ');
+}
 </script>
 
 <template>
@@ -40,27 +57,26 @@ const minute = { len: 338, tail: 66, ringAt: 290, ringR: 18, w: 9 };
       </filter>
     </defs>
 
-    <!-- 时针：细杆 + 镂空圆环 + 尾端尖配重 -->
+    <!-- 时针：加粗锥形杆 + 镂空宝玑圆环 + 尾端尖配重 -->
     <g :transform="`rotate(${hands.hour} ${CX} ${CY})`" :filter="`url(#${id('hshadow')})`">
-      <line :x1="CX" :y1="CY + hour.tail" :x2="CX" :y2="CY - hour.len" :stroke="`url(#${id('blue')})`" :stroke-width="hour.w" stroke-linecap="round" />
-      <line :x1="CX" :y1="CY + hour.tail" :x2="CX" :y2="CY - hour.len" stroke="#8fb0ea" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
-      <circle :cx="CX" :cy="CY - hour.ringAt" :r="hour.ringR" fill="none" :stroke="`url(#${id('blue')})`" stroke-width="7" />
-      <circle :cx="CX" :cy="CY - hour.ringAt" :r="hour.ringR" fill="none" stroke="#8fb0ea" stroke-width="1.4" opacity="0.6" />
-      <path :d="`M${CX},${CY - hour.len} L${CX + 4},${CY - hour.ringAt - hour.ringR} L${CX},${CY - hour.ringAt - hour.ringR + 7} L${CX - 4},${CY - hour.ringAt - hour.ringR} Z`" :fill="`url(#${id('blue')})`" />
+      <path :d="shaftPath(hour.len, hour.tail, hour.w)" :fill="`url(#${id('blue')})`" stroke="#0e2260" stroke-width="0.8" stroke-linejoin="round" />
+      <line :x1="CX - 2" :y1="CY + hour.tail - 16" :x2="CX - 2" :y2="CY - hour.ringAt + 10" stroke="#8fb0ea" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+      <circle :cx="CX" :cy="CY - hour.ringAt" :r="hour.ringR" fill="none" :stroke="`url(#${id('blue')})`" stroke-width="9.5" />
+      <circle :cx="CX" :cy="CY - hour.ringAt" :r="hour.ringR" fill="none" stroke="#8fb0ea" stroke-width="1.5" opacity="0.6" />
       <path :d="`M${CX},${CY + hour.tail} L${CX + 5},${CY + hour.tail - 18} L${CX},${CY + hour.tail - 26} L${CX - 5},${CY + hour.tail - 18} Z`" :fill="`url(#${id('blue')})`" />
     </g>
     <!-- 分针 -->
     <g :transform="`rotate(${hands.minute} ${CX} ${CY})`" :filter="`url(#${id('hshadow')})`">
-      <line :x1="CX" :y1="CY + minute.tail" :x2="CX" :y2="CY - minute.len" :stroke="`url(#${id('blue')})`" :stroke-width="minute.w" stroke-linecap="round" />
-      <line :x1="CX" :y1="CY + minute.tail" :x2="CX" :y2="CY - minute.len" stroke="#8fb0ea" stroke-width="1.4" stroke-linecap="round" opacity="0.5" />
-      <circle :cx="CX" :cy="CY - minute.ringAt" :r="minute.ringR" fill="none" :stroke="`url(#${id('blue')})`" stroke-width="6" />
-      <circle :cx="CX" :cy="CY - minute.ringAt" :r="minute.ringR" fill="none" stroke="#8fb0ea" stroke-width="1.2" opacity="0.6" />
-      <path :d="`M${CX},${CY - minute.len} L${CX + 3.5},${CY - minute.ringAt - minute.ringR} L${CX},${CY - minute.ringAt - minute.ringR + 6} L${CX - 3.5},${CY - minute.ringAt - minute.ringR} Z`" :fill="`url(#${id('blue')})`" />
+      <path :d="shaftPath(minute.len, minute.tail, minute.w)" :fill="`url(#${id('blue')})`" stroke="#0e2260" stroke-width="0.8" stroke-linejoin="round" />
+      <line :x1="CX - 1.8" :y1="CY + minute.tail - 16" :x2="CX - 1.8" :y2="CY - minute.ringAt + 10" stroke="#8fb0ea" stroke-width="1.8" stroke-linecap="round" opacity="0.5" />
+      <circle :cx="CX" :cy="CY - minute.ringAt" :r="minute.ringR" fill="none" :stroke="`url(#${id('blue')})`" stroke-width="8.5" />
+      <circle :cx="CX" :cy="CY - minute.ringAt" :r="minute.ringR" fill="none" stroke="#8fb0ea" stroke-width="1.3" opacity="0.6" />
       <path :d="`M${CX},${CY + minute.tail} L${CX + 4.5},${CY + minute.tail - 18} L${CX},${CY + minute.tail - 26} L${CX - 4.5},${CY + minute.tail - 18} Z`" :fill="`url(#${id('blue')})`" />
     </g>
-    <!-- 秒针：极细蓝钢（无尾端装饰；纯竖线 bbox 宽度为 0，不加投影滤镜否则被滤镜裁掉） -->
+    <!-- 秒针：实心烤蓝钢（避免渐变描边作用在零宽 bbox 竖线上不绘制；无投影滤镜防裁切） -->
     <g v-if="seconds" :transform="`rotate(${hands.second} ${CX} ${CY})`">
-      <line :x1="CX" :y1="CY + 82" :x2="CX" :y2="CY - 396" :stroke="`url(#${id('blue')})`" stroke-width="4.4" stroke-linecap="round" />
+      <line :x1="CX" :y1="CY + 82" :x2="CX" :y2="CY - 396" stroke="#1e3f9e" stroke-width="5.5" stroke-linecap="round" />
+      <circle :cx="CX" :cy="CY + 64" r="6" fill="#1e3f9e" />
     </g>
     <!-- 中心轴（蓝钢 + 镜面点） -->
     <circle :cx="CX" :cy="CY" r="15" :fill="`url(#${id('blue')})`" stroke="#0e2260" stroke-width="1.4" />

@@ -25,8 +25,8 @@ const id = (name: string) => `${name}-${uid}`;
 const CX = 511;
 const CY = 513;
 const DIAL_R = 412;
-/** 星期窗弧线半径（弧形窗中心到表盘中心的距离，网格实测 y≈222） */
-const DAY_ARC_R = 291;
+/** 星期窗弧线半径（底图白窗实测纵向 y=201..235 中心 218 → 513-218=295，字高居中不碰上下窗框） */
+const DAY_ARC_R = 295;
 /** 日历窗中心（3 点位凸透镜窗，网格实测） */
 const DATE_WIN = { x: 760, y: 512 };
 
@@ -35,10 +35,10 @@ const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四
 const weekdayText = computed(() => WEEKDAYS[props.now.getDay()]);
 const dateText = computed(() => String(props.now.getDate()));
 
-/** 星期窗弧形排字：逐字沿表盘同心弧切向排布（字距按弧长 36px 换算角度） */
+/** 星期窗弧形排字：逐字沿表盘同心弧切向排布（弧距 40px > 28px 字号字宽，字间留 ≥9px 净距） */
 const dayChars = computed(() => {
   const chars = [...weekdayText.value];
-  const stepDeg = (36 / DAY_ARC_R) * (180 / Math.PI);
+  const stepDeg = (40 / DAY_ARC_R) * (180 / Math.PI);
   return chars.map((ch, i) => {
     const a = (i - (chars.length - 1) / 2) * stepDeg;
     const rad = (a * Math.PI) / 180;
@@ -120,9 +120,9 @@ const dayChars = computed(() => {
 svg { width: 100%; height: 100%; display: block; }
 .day-text {
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 40px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 .date-text {
   font-family: 'Times New Roman', Georgia, serif;

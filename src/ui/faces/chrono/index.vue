@@ -1,185 +1,147 @@
 <script setup lang="ts">
 /**
- * 机械计时码表表盘（品质标杆）。
+ * 机械计时码表（照片级底图复刻，工艺标准对齐开心机械 openheart）。
  *
- * 结构：拉丝金属表圈 + 奶白表盘 + 立体时标 + 外圈分钟刻度 +
- *       中央镂空窗（可见齿轮组）+ 左日期子表盘（1-31）+ 右星期子表盘（日~六，中文编号）+
- *       镂空剑形时分针 + 纤细秒针。
- *
- * 主题：按 theme.key 切换金属调色板——midnight 用暖玫瑰金 + 奶白表盘；
- *       paper 用古铜深金 + 高对比奶白表盘 + 更浅落影，两主题均为高水准呈现。
- * 子组件：ChronoGears（齿轮组）/ SubDial（子表盘）/ ChronoHands（镂空指针组）。
+ * 底图：assets/faces/chrono.webp（Kling v4 图生图生成，已裁外圆去角标水印；玫瑰金抛光拉丝圆壳 +
+ *       象牙香槟太阳纹盘 + 12 双条钉与立体单条钉时标 + 左右同心唱片纹空白内凹子盘 +
+ *       6 点位金色齿轮红宝石镂空开心窗；原图无指针、无数字、无文字）。
+ * SVG 动态覆盖：外圈黑色珐琅分钟轨道带（60 格刻度 + 60/05…55 正立读数，油墨渗化）+
+ *              品牌与功能铭文（SNOOZEPANEL / CHRONOGRAPH）+ 左 60 秒小秒盘（与主秒针同步）+
+ *              右 60 分钟计时盘（60 分钟一圈与主分针同步）+ 立体玫瑰金夜光时分针与烤蓝秒针 +
+ *              盘面光照叠加 dialLight（Z 平面融合）。
+ * 所有圆心/半径均来自底图像素级拟合（1024 坐标系）：
+ * - 表壳外圆拟合圆心 (511.11, 511.92)，R=495.92；
+ * - 左子盘牛眼中心 (313.55, 499.65)，右子盘牛眼中心 (709.3, 512.3)（角方差最小化实测），内盘面 r=93；
+ * - 外黑轨道圈覆盖环带 r=398.8..422（完整覆盖底图原白刻度，避免与自绘刻度错位）。
  */
-import { computed, useId } from 'vue';
-import { dateSubDialAngle, weekdaySubDialAngle } from '@/core/clock';
+import { useId } from 'vue';
 import type { FaceProps } from '../types';
-import ChronoGears from './ChronoGears.vue';
-import SubDial from './SubDial.vue';
 import ChronoHands from './ChronoHands.vue';
+import SubDial from './SubDial.vue';
+import dialUrl from '../../../../assets/faces/chrono.webp';
 
-const props = defineProps<FaceProps>();
+defineProps<FaceProps>();
 
-// 实例化唯一 id 前缀：避免市场 / 预览多实例同时渲染时 defs id 冲突
 const uid = useId();
 const id = (name: string) => `${name}-${uid}`;
 
-/** 主题化金属调色板 */
-const palette = computed(() =>
-  props.theme.key === 'paper'
-    ? {
-        bezelLight: '#e9cf96',
-        bezelMid: '#c69a54',
-        bezelDark: '#8a6432',
-        bezelEdge: '#7a5628',
-        mark: '#b98a4e',
-        dialTop: '#fbf7ee',
-        dialMid: '#f1e9d8',
-        dialEdge: '#dccdb0',
-        ink: '#3f3428',
-        skeletonInner: '#2a1c14',
-        skeletonOuter: '#150e0a',
-        shadow: 'rgba(60, 45, 30, 0.35)',
-        gearGold: '#c69a54',
-        gearBrass: '#b58a3c',
-      }
-    : {
-        bezelLight: '#e8c9a0',
-        bezelMid: '#c8876a',
-        bezelDark: '#8f5a41',
-        bezelEdge: '#7a4a33',
-        mark: '#e8c9a0',
-        dialTop: '#faf6ec',
-        dialMid: '#f3ede2',
-        dialEdge: '#e4dbc8',
-        ink: '#4a3f33',
-        skeletonInner: '#241813',
-        skeletonOuter: '#1a120c',
-        shadow: 'rgba(0, 0, 0, 0.45)',
-        gearGold: '#c8876a',
-        gearBrass: '#d4af37',
-      },
-);
+const CX = 511.11;
+const CY = 511.92;
+const CASE_R = 495.92;
 
-// 日期子表盘：31 天；仅 1/5/10…30 显示数字，其余为刻度线（避免外圈文字拥挤）
-const dateLabels = Array.from({ length: 31 }, (_, i) => {
-  const day = i + 1;
-  return day === 1 || day % 5 === 0 ? String(day) : '';
+// 外圈分钟轨道环带（覆盖底图原刻度圈，自绘刻度与读数严格同角一一对应）
+const TRACK = { rIn: 398.8, rOut: 422 };
+function ringAnnulus(cx: number, cy: number, rOut: number, rIn: number): string {
+  return (
+    `M${cx},${cy - rOut} A${rOut},${rOut} 0 1,1 ${cx},${cy + rOut} A${rOut},${rOut} 0 1,1 ${cx},${cy - rOut} Z ` +
+    `M${cx},${cy - rIn} A${rIn},${rIn} 0 1,1 ${cx},${cy + rIn} A${rIn},${rIn} 0 1,1 ${cx},${cy - rIn} Z`
+  );
+}
+const trackBandD = ringAnnulus(CX, CY, TRACK.rOut, TRACK.rIn);
+
+// 60 格外圈刻度（10 与 05 等逢 5 加粗，与数字角度严格一致）
+const trackTicks = Array.from({ length: 60 }, (_, i) => {
+  const deg = i * 6;
+  const a = ((deg - 90) * Math.PI) / 180;
+  const major = i % 5 === 0;
+  const r1 = major ? 413.5 : 416.8;
+  const r2 = 420.4;
+  return {
+    deg,
+    major,
+    x1: CX + r1 * Math.cos(a),
+    y1: CY + r1 * Math.sin(a),
+    x2: CX + r2 * Math.cos(a),
+    y2: CY + r2 * Math.sin(a),
+  };
 });
-// 星期子表盘：日..六（中文星期编号，索引对齐 Date.getDay()：0=周日）
-const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
 
-const dateAngle = computed(() => dateSubDialAngle(props.now));
-const weekAngle = computed(() => weekdaySubDialAngle(props.now));
+// 12 个正立分钟/秒读数：60, 05, 10 … 55，置于 r=405.5（内半径 399 之外与刻度内端 413.5 之间）
+const trackNums = Array.from({ length: 12 }, (_, i) => {
+  const val = i === 0 ? '60' : String(i * 5).padStart(2, '0');
+  const a = ((i * 30 - 90) * Math.PI) / 180;
+  return {
+    text: val,
+    x: CX + 405.5 * Math.cos(a),
+    y: CY + 405.5 * Math.sin(a),
+  };
+});
 
-// 立体时标：12 个，棒形（3/6/9/12 双方棒）+ 圆点交替，带轻微高光
-const hourMarks = Array.from({ length: 12 }, (_, i) => ({
-  angle: i * 30,
-  square: i % 3 === 0, // 3/6/9/12 用方块立体时标
-}));
-
-// 外圈分钟刻度（60 个）
-const minuteTicks = Array.from({ length: 60 }, (_, i) => ({ angle: i * 6, major: i % 5 === 0 }));
-
-// 表盘同心环形装饰纹理（日内瓦纹意象，极低对比）
-const dialRings = Array.from({ length: 13 }, (_, i) => 24 + i * 5);
+// 子盘参数（角方差最小化实测唱片牛眼中心：左 (313.55,499.65)、右 (709.3,512.3)，内盘面 r=93）
+const SUB_L = { cx: 313.55, cy: 499.65, r: 93 };
+const SUB_R = { cx: 709.3, cy: 512.3, r: 93 };
 </script>
 
 <template>
-  <div class="face-chrono" :style="{ filter: `drop-shadow(0 6px 24px ${palette.shadow})` }">
-    <svg viewBox="0 0 200 200" aria-hidden="true">
+  <div class="face-chrono">
+    <svg viewBox="0 0 1024 1024" aria-hidden="true">
       <defs>
-        <!-- 表圈金属拉丝渐变（多段 stop 模拟拉丝反光） -->
-        <linearGradient :id="id('bezel')" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" :stop-color="palette.bezelLight" />
-          <stop offset="28%" :stop-color="palette.bezelMid" />
-          <stop offset="52%" :stop-color="palette.bezelDark" />
-          <stop offset="74%" :stop-color="palette.bezelMid" />
-          <stop offset="100%" :stop-color="palette.bezelDark" />
+        <clipPath :id="id('dialClip')">
+          <circle :cx="CX" :cy="CY" :r="CASE_R" />
+        </clipPath>
+        <!-- 外圈黑色珐琅轨道带光泽（径向细环层次） -->
+        <linearGradient :id="id('trackEnamel')" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#26232a" />
+          <stop offset="45%" stop-color="#17161c" />
+          <stop offset="100%" stop-color="#0d0c11" />
         </linearGradient>
-        <!-- 镜面高光（左上）叠加，营造金属光泽 -->
-        <linearGradient :id="id('gloss')" x1="0.1" y1="0" x2="0.75" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42" />
-          <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06" />
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-        </linearGradient>
-        <!-- 表盘奶白径向渐变（中心略亮） -->
-        <radialGradient :id="id('dial')" cx="0.5" cy="0.42" r="0.78">
-          <stop offset="0%" :stop-color="palette.dialTop" />
-          <stop offset="68%" :stop-color="palette.dialMid" />
-          <stop offset="100%" :stop-color="palette.dialEdge" />
-        </radialGradient>
-        <!-- 表盘边缘暗角 -->
-        <radialGradient :id="id('vignette')" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="72%" stop-color="#000000" stop-opacity="0" />
-          <stop offset="100%" stop-color="#000000" stop-opacity="0.16" />
-        </radialGradient>
-        <!-- 立体时标高光 -->
-        <linearGradient :id="id('mark')" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" :stop-color="palette.bezelLight" />
-          <stop offset="100%" :stop-color="palette.bezelMid" />
-        </linearGradient>
-        <!-- 中央镂空窗暗场（中心略亮，露出齿轮） -->
-        <radialGradient :id="id('skeleton')" cx="0.5" cy="0.45" r="0.62">
-          <stop offset="0%" :stop-color="palette.skeletonInner" />
-          <stop offset="100%" :stop-color="palette.skeletonOuter" />
+        <!-- 盘面印刷油墨渗化（仅静态文字/刻度组使用，不包运动元素） -->
+        <filter :id="id('ink')" x="-5%" y="-5%" width="110%" height="110%">
+          <feGaussianBlur stdDeviation="0.55" />
+        </filter>
+        <!-- 盘面全局光照叠加（统一印刷与底图 Z 平面光影） -->
+        <radialGradient :id="id('dialLight')" cx="0.5" cy="0.4" r="0.65">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.05" />
+          <stop offset="62%" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="100%" stop-color="#2a1408" stop-opacity="0.1" />
         </radialGradient>
       </defs>
 
-      <!-- 拉丝表圈 + 镜面高光 + 倒角描边 -->
-      <circle cx="100" cy="100" r="98" :fill="`url(#${id('bezel')})`" />
-      <circle cx="100" cy="100" r="98" :fill="`url(#${id('gloss')})`" />
-      <circle cx="100" cy="100" r="98" fill="none" :stroke="palette.bezelLight" stroke-width="0.8" opacity="0.5" />
-      <circle cx="100" cy="100" r="90" fill="none" :stroke="palette.bezelEdge" stroke-width="0.9" opacity="0.65" />
+      <!-- 1. 照片级底图 -->
+      <image
+        :href="dialUrl" x="0" y="0" width="1024" height="1024"
+        :clip-path="`url(#${id('dialClip')})`" preserveAspectRatio="xMidYMid slice"
+      />
 
-      <!-- 奶白表盘 + 日内瓦环形纹理 + 边缘暗角 -->
-      <circle cx="100" cy="100" r="88" :fill="`url(#${id('dial')})`" />
-      <g fill="none" :stroke="palette.ink" stroke-width="0.4" opacity="0.05">
-        <circle v-for="r in dialRings" :key="r" cx="100" cy="100" :r="r" />
-      </g>
-      <circle cx="100" cy="100" r="88" :fill="`url(#${id('vignette')})`" />
-
-      <!-- 外圈分钟刻度环 -->
-      <g>
+      <!-- 2. 静态外圈珐琅轨道带 + 刻度读数 + 品牌铭文（油墨渗化融合） -->
+      <path :d="trackBandD" :fill="`url(#${id('trackEnamel')})`" fill-rule="evenodd" />
+      <circle :cx="CX" :cy="CY" :r="TRACK.rIn" fill="none" stroke="#c99a7e" stroke-width="1.3" opacity="0.85" />
+      <circle :cx="CX" :cy="CY" :r="TRACK.rOut" fill="none" stroke="#e7c3ab" stroke-width="1.1" opacity="0.75" />
+      <g :filter="`url(#${id('ink')})`" opacity="0.96">
         <line
-          v-for="t in minuteTicks"
-          :key="t.angle"
-          x1="100" y1="13" :x2="100" :y2="t.major ? 19 : 16"
-          :stroke="palette.ink" :stroke-width="t.major ? 1.3 : 0.6" :opacity="t.major ? 0.8 : 0.4"
-          :transform="`rotate(${t.angle} 100 100)`"
+          v-for="t in trackTicks" :key="t.deg"
+          :x1="t.x1" :y1="t.y1" :x2="t.x2" :y2="t.y2"
+          stroke="#f4e9de" :stroke-width="t.major ? 2.5 : 1.2"
+          :stroke-linecap="'round'" :opacity="t.major ? 0.95 : 0.72"
         />
+        <text
+          v-for="n in trackNums" :key="n.text"
+          :x="n.x" :y="n.y" class="track-label"
+          text-anchor="middle" dominant-baseline="central"
+        >{{ n.text }}</text>
+        <text :x="CX" y="274" class="brand" text-anchor="middle" dominant-baseline="central">SNOOZEPANEL</text>
+        <text :x="CX" y="304" class="sub-brand" text-anchor="middle" dominant-baseline="central">CHRONOGRAPH</text>
       </g>
 
-      <!-- 立体时标 -->
-      <g v-for="m in hourMarks" :key="m.angle" :transform="`rotate(${m.angle} 100 100)`">
-        <rect
-          v-if="m.square"
-          x="96" y="23" width="8" height="11" rx="1.2"
-          :fill="`url(#${id('mark')})`" :stroke="palette.bezelEdge" stroke-width="0.5"
-        />
-        <circle v-else cx="100" cy="26.5" r="2.4" :fill="`url(#${id('mark')})`" :stroke="palette.bezelEdge" stroke-width="0.4" />
-      </g>
-
-      <!-- 中央镂空窗（可见齿轮组，限制在 r≈27 内避免与子表盘重叠） -->
-      <circle cx="100" cy="100" r="27" :fill="`url(#${id('skeleton')})`" />
-      <circle cx="100" cy="100" r="27" fill="none" :stroke="palette.gearGold" stroke-width="1.2" opacity="0.65" />
-      <circle cx="100" cy="100" r="30.5" fill="none" :stroke="palette.bezelLight" stroke-width="0.5" opacity="0.35" />
-      <ChronoGears :now="now" :rose-gold="palette.gearGold" :brass="palette.gearBrass" />
-
-      <!-- 左侧日期子表盘 -->
+      <!-- 3. 左右真走时子盘（左 60 秒小秒盘、右 60 分钟计时盘，共用同一底图无遮盖需求） -->
       <SubDial
-        :cx="56" :cy="134" :r="24"
-        :labels="dateLabels" :angle="dateAngle"
-        :color="palette.bezelLight" :hand-color="palette.gearGold" :font-family="theme.fontFamily"
+        :cx="SUB_L.cx" :cy="SUB_L.cy" :r="SUB_L.r" mode="seconds" :now="now"
+        ink="#2e160a" ink-soft="#5b341d" hand-fill="#1d409c" hand-edge="#0e2160"
       />
-      <!-- 右侧星期子表盘 -->
       <SubDial
-        :cx="144" :cy="134" :r="24"
-        :labels="weekLabels" :angle="weekAngle"
-        :color="palette.bezelLight" :hand-color="palette.gearGold" :font-family="theme.fontFamily"
+        :cx="SUB_R.cx" :cy="SUB_R.cy" :r="SUB_R.r" mode="minutes" :now="now"
+        ink="#2e160a" ink-soft="#5b341d" hand-fill="#1d409c" hand-edge="#0e2160"
       />
 
-      <!-- 镂空指针组（最上层） -->
-      <ChronoHands :now="now" :seconds="seconds" :rose-gold="palette.gearGold" :second-color="palette.bezelLight" />
+      <!-- 4. 盘面光照叠加（统一底层印刷与子盘 Z 平面光影） -->
+      <circle :cx="CX" :cy="CY" :r="400" :fill="`url(#${id('dialLight')})`" pointer-events="none" />
+
+      <!-- 5. 主指针（最上层：立体玫瑰金夜光时分针 + 烤蓝秒针，零滤镜偏移实色影） -->
+      <ChronoHands
+        :now="now" :seconds="seconds"
+        :cx="CX" :cy="CY"
+        :hour-len="272" :minute-len="368" :second-len="405"
+      />
     </svg>
   </div>
 </template>
@@ -190,4 +152,24 @@ const dialRings = Array.from({ length: 13 }, (_, i) => 24 + i * 5);
   height: clamp(240px, 52cqmin, 520px);
 }
 svg { width: 100%; height: 100%; display: block; }
+.track-label {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  fill: #f4e9de;
+}
+.brand {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  fill: #3d2214;
+}
+.sub-brand {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 4.5px;
+  fill: #5d3622;
+}
 </style>

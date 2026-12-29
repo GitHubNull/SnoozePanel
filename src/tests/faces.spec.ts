@@ -107,17 +107,21 @@ describe('表盘渲染（真实挂载每款表盘）', () => {
     });
   }
 
-  it('chrono 含齿轮、子表盘与指针组结构', () => {
+  it('chrono 含照片级底图、双计时子盘与指针组结构', () => {
     const wrapper = mount(getFace('chrono').component, { props: props() });
     const html = wrapper.html();
     expect(html).toContain('<svg');
-    // 两个子表盘（日期 31 天 / 星期 7 天，星期为中文编号 一~日）
-    expect(html).toContain('三');
-    expect(html).not.toContain('SUN');
-    // defs 渐变 id 带实例前缀（避免多实例冲突），断言其命名与引用一致
-    expect(html).toMatch(/id="bezel-[^"]+"/);
-    expect(html).toMatch(/url\(#bezel-[^)]+\)/);
-    expect(html).toMatch(/url\(#dial-[^)]+\)/);
+    expect(html).toContain('<image');
+    // 品牌铭文与左右 60 秒 / 60 分钟子盘铭文、60 读数
+    expect(html).toContain('SNOOZEPANEL');
+    expect(html).toContain('SECONDS');
+    expect(html).toContain('MINUTES');
+    expect(html).toContain('>60</text>');
+    // defs 渐变与裁剪 id 带 useId 实例前缀（避免多实例冲突），引用与定义一致
+    expect(html).toMatch(/id="trackEnamel-[^"]+"/);
+    expect(html).toMatch(/url\(#trackEnamel-[^)]+\)/);
+    expect(html).toMatch(/id="dialClip-[^"]+"/);
+    expect(html).toMatch(/url\(#dialClip-[^)]+\)/);
     wrapper.unmount();
   });
 

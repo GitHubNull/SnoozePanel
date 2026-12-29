@@ -62,8 +62,8 @@ const palette = computed(() =>
       },
 );
 
-// 环形秒进度（缩小到 R=58，避免与日期文字重叠）
-const R = 52;
+// 环形秒进度（R=56 配合 30 号时间字，保证数字完整落在环内且端点圆点不撞字、不碰底部日期）
+const R = 56;
 const CIRC = 2 * Math.PI * R;
 const dashOffset = computed(() => CIRC * (1 - progress.value));
 
@@ -155,7 +155,7 @@ const decoTicks = Array.from({ length: 36 }, (_, i) => ({
         />
       </g>
 
-      <!-- ═══ 环形秒进度（缩小到 R=58，避免与文字重叠） ═══ -->
+      <!-- ═══ 环形秒进度（R=56） ═══ -->
       <circle cx="100" cy="100" :r="R" fill="none" :stroke="palette.deco" stroke-width="1.5" />
       <circle
         v-if="seconds"
@@ -174,22 +174,22 @@ const decoTicks = Array.from({ length: 36 }, (_, i) => ({
         opacity="0.9"
       />
 
-      <!-- ═══ 中央大数字（带发光，缩小字号） ═══ -->
+      <!-- ═══ 中央大数字（30 号字宽约 78–84 单位，完整收在 R=56 环内，端点不压字） ═══ -->
       <text
-        x="100" y="104"
+        x="100" y="106"
         text-anchor="middle"
         :fill="`url(#${id('digit')})`"
         :font-family="theme.fontFamily"
         :font-weight="theme.clockWeight"
-        font-size="42"
-        letter-spacing="1"
+        font-size="30"
+        letter-spacing="0.5"
         :filter="`url(#${id('glow')})`"
       >{{ time.main }}</text>
 
       <!-- 上/下午标识 -->
       <text
         v-if="time.period"
-        x="100" y="122"
+        x="100" y="123"
         text-anchor="middle"
         :fill="palette.digitDim"
         :font-family="theme.fontFamily"
@@ -197,9 +197,9 @@ const decoTicks = Array.from({ length: 36 }, (_, i) => ({
         letter-spacing="3"
       >{{ time.period }}</text>
 
-      <!-- ═══ 底部信息（移到环形外） ═══ -->
+      <!-- ═══ 底部信息（在进度环外沿之外，避开端点圆点） ═══ -->
       <text
-        x="100" y="168"
+        x="100" y="171"
         text-anchor="middle"
         :fill="palette.digitDim"
         :font-family="theme.fontFamily"

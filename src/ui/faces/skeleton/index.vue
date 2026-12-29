@@ -4,16 +4,22 @@
  *
  * 底图：assets/faces/skeleton.webp（AI 生成的金色表圈 + 整盘镂空机芯 +
  *       传动轮系 + 6 点位陀飞轮 + 黑色刻度圈）。
- * SVG 覆盖：金色罗马数字时标（径向环绕）/ 金色教堂针（SkeletonHands）。
+ * 底图：assets/faces/skeleton-motion.webp（由原 skeleton.webp 抹除 G1/G2 静态齿轮后的派生底图，
+ *       固定钢套/桥板/小盘外圈保留原像素；原照片齿轮小贴图在 SkeletonGears 内旋转叠加）。
+ * SVG 覆盖：6 点位真实运转陀飞轮（TourbillonMechanism：60s 笼架公转 + 4Hz 摆轮往复 + 游丝呼吸）
+ *          / 原照片齿轮反向啮合联动（SkeletonGears）/ 左 60 秒小秒盘 + 右 60 分钟分针盘（SkeletonSubDials）
+ *          / 金色罗马数字时标（径向环绕）/ 金色教堂针（SkeletonHands）。
  * 印刷件统一油墨渗化 + 盘面暗角叠加（Z 平面融合，工艺标准同航海天文台）。
- * 陀飞轮与轮系为底图静态呈现（照片级机芯细节优先），指针走真实时间。
  * 坐标系与底图一致（1024×1024），几何来自对底图的像素级量测。
  */
 import { useId } from 'vue';
 import type { FaceProps } from '../types';
 import SkeletonHands from './SkeletonHands.vue';
+import SkeletonGears from './SkeletonGears.vue';
+import SkeletonSubDials from './SkeletonSubDials.vue';
+import TourbillonMechanism from './TourbillonMechanism.vue';
 // vite 将 webp 内联为 base64 data URL（assetsInlineLimit 全量内联）
-import dialUrl from '../../../../assets/faces/skeleton.webp';
+import dialUrl from '../../../../assets/faces/skeleton-motion.webp';
 
 defineProps<FaceProps>();
 
@@ -58,6 +64,15 @@ const romanMarks = ROMAN.map((text, i) => {
         :href="dialUrl" x="0" y="0" width="1024" height="1024"
         :clip-path="`url(#${id('dialClip')})`" preserveAspectRatio="xMidYMid slice"
       />
+
+      <!-- 原照片齿轮啮合联动（派生底图已抹静态齿，固定遮罩锁定遮挡层级） -->
+      <SkeletonGears />
+
+      <!-- 左右重制小表盘（左 60 秒小秒盘、右 60 分钟分针盘，真走时指针） -->
+      <SkeletonSubDials :now="now" />
+
+      <!-- 6 点位真实陀飞轮（盖住底图静态机芯井，统一受下方盘面光照叠加） -->
+      <TourbillonMechanism />
 
       <!-- 金色罗马数字时标（径向旋转字头朝外，油墨渗化） -->
       <g :filter="`url(#${id('ink')})`" opacity="0.97">
