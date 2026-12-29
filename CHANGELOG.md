@@ -4,6 +4,15 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.14.0] - 2026-12-29 14:13:30
+
+### Added
+- 日历第 4 款内置样式「传统台历」（`calendar/desk`）：红金横幅（年份、扇形月份数字 + 英文月名、干支生肖与农历月、当月两个节气日期），星期中英双语表头，日格公历大数字 + 农历/节气小字（节气优先于农历日名），节气红字与周末红字、今日红底圆标、非本月留白；样式级 schema 支持 `week_start`（周起始日）与 `show_lunar` / `show_solar_term`（农历/节气显隐，经 options 透传）；附画册专属宣传数据（`split` 版面、红金点缀 `#d05448`、金句「红金台历，岁时有礼」），内置日历样式数由 3 款增至 4 款
+- 核心层新增二十四节气纯函数模块 `src/core/solarTerm.ts`（1900–2100 自包含回归年偏移算法，零第三方依赖）：`solarTermDay` / `solarTermsOfMonth` / `solarTermOfDate`，纯函数无 DOM 依赖
+
+### Changed
+- 测试与文档同步：新增 `solarTerm.spec.ts`（节气名与历书抽样核对）与 `widgets.spec.ts` 台历渲染用例（内置计数改按类型 `BUILTIN_COUNT`）；`02-进阶配置`、`日历组件.md`、`02-目录契约与注册机制`、`02-符号级维护指南` 同步台历与节气符号说明
+
 ## [0.13.0] - 2026-12-29 14:01:17
 
 ### Added
