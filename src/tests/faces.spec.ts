@@ -125,15 +125,18 @@ describe('表盘渲染（真实挂载每款表盘）', () => {
     wrapper.unmount();
   });
 
-  it('ring 表盘含环形进度（stroke-dasharray）', () => {
+  it('ring 表盘开启秒时含连续游动墨滴走秒指示', () => {
     const wrapper = mount(getFace('ring').component, { props: props() });
-    expect(wrapper.html()).toContain('stroke-dasharray');
+    const html = wrapper.html();
+    expect(html).toContain('ink-water-drop');
+    expect(html).toContain('animation-delay');
     wrapper.unmount();
   });
 
-  it('seconds=false 时表盘不渲染秒针/秒环', () => {
+  it('seconds=false 时表盘不渲染秒针/游滴', () => {
     const noSec = { ...props(), seconds: false };
     const ring = mount(getFace('ring').component, { props: noSec });
+    expect(ring.html()).not.toContain('ink-water-drop');
     expect(ring.html()).not.toContain('stroke-dasharray');
     ring.unmount();
   });
