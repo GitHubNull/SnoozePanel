@@ -126,6 +126,7 @@ const manageable = computed(() => props.entry.source === 'thirdparty' && props.e
   gap: 14px;
 }
 .detail-preview {
+  flex-shrink: 0; /* 预览保持 16:9 高度不收缩，超出内容由 detail-scroll 滚动 */
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 12px;
