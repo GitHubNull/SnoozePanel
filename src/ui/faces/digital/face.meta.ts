@@ -10,4 +10,12 @@ export default {
   usage: '在属性面板「时钟」中点击表盘卡片进入市场选择「数字时钟」；随后可切换 24 小时制与显示秒。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'center' as const,
+    accent: '#6fb7ff',
+    tagline: '时间，一目了然',
+    subTagline: '超大字号，远观近看皆从容',
+    features: ['超大数字', '秒位律动', '24 小时制'],
+    heroZoom: 0.82,
+  },
 };

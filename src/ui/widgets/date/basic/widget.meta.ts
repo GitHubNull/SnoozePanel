@@ -8,4 +8,9 @@ export default {
   usage: '选中日期组件，在属性面板编辑日期格式模板。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '今日何日，一眼便知',
+    features: ['日期星期', '格式模板'],
+  },
 };

@@ -8,4 +8,9 @@ export default {
   usage: '选中日期组件，进入样式选择切换为「胶囊日期」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '徽记今日，点睛屏间',
+    features: ['徽章造型', '醒目日期'],
+  },
 };

@@ -9,4 +9,11 @@ export default {
   usage: '在表盘市场选择「轨道同心圆」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    accent: '#8a7fd4',
+    tagline: '循轨而行，时序有方',
+    subTagline: '同心轨道，行星式读时',
+    features: ['同心轨道', '行星动效', '未来读时'],
+  },
 };

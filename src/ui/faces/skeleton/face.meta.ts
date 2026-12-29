@@ -9,4 +9,10 @@ export default {
   usage: '在表盘市场选择「镂空陀飞轮」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '镂空见芯，陀飞旋舞',
+    subTagline: '透视机芯，轮系尽览',
+    features: ['黑金镂空', '陀飞轮', '透视轮系'],
+  },
 };

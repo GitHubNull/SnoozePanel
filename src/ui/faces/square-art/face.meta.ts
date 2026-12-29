@@ -10,4 +10,10 @@ export default {
   usage: '在表盘市场选择「方形艺术」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'center' as const,
+    tagline: '几何之美，方寸之间',
+    subTagline: '现代构图，艺术读时',
+    features: ['现代几何', '环形进度', '装饰线条'],
+  },
 };

@@ -9,4 +9,11 @@ export default {
   usage: '在表盘市场选择「航海天文台」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    accent: '#5b8ac0',
+    tagline: '向海而生，精准如钟',
+    subTagline: '白瓷盘上，月相圆缺有时',
+    features: ['白珐琅盘', '罗马时标', '月相视窗', '动力储存'],
+  },
 };

@@ -9,4 +9,11 @@ export default {
   usage: '在表盘市场选择「蓝针传承」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    accent: '#6b8fd4',
+    tagline: '一抹烤蓝，传承百年',
+    subTagline: '银白盘上，花体字间见匠心',
+    features: ['银白表盘', '花体时标', '烤蓝钢针', '测速外圈'],
+  },
 };

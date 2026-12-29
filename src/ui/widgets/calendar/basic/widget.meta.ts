@@ -8,4 +8,9 @@ export default {
   usage: '选中日历组件，在属性面板配置周起始日、日期格式模板与显示周数。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '一月在目，日子有章',
+    features: ['标准月历', '今日标注', '周数可选'],
+  },
 };

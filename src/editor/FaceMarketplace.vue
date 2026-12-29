@@ -6,6 +6,7 @@
  *   - 深色背景 + 大卡片网格（MarketCard）+ 实时预览（FacePreview）
  *   - 顶部 Tab：全部 / 系统内置 / 第三方；顶部「安装插件」入口
  *   - 点击卡片进入详情页（MarketDetail）：大预览 + 作者 / 版本 / 简介 / 详情 / 使用指南
+ *   - 双互斥阅览模式：列表 / 画册（MagazineViewer 全屏杂志版式，可直接选用）
  *   - 第三方已安装项可启用 / 停用 / 卸载；运行时注册表变更经 facesVersion 响应式刷新
  */
 import { computed, ref } from 'vue';
@@ -13,7 +14,8 @@ import { facesVersion, listFaceOptions, type FaceOption } from '@/ui/faces/regis
 import FacePreview from '@/ui/components/FacePreview.vue';
 import MarketCard from './market/MarketCard.vue';
 import MarketDetail from './market/MarketDetail.vue';
-import FaceFullscreenViewer from './market/FaceFullscreenViewer.vue';
+import MagazineViewer from './market/MagazineViewer.vue';
+import MagazineFaceStage from './market/MagazineFaceStage.vue';
 import PluginInstallDialog from './PluginInstallDialog.vue';
 import { usePluginInstall } from './market/usePluginInstall';
 import type { MarketEntry } from './market/types';
@@ -48,8 +50,8 @@ const visible = ref(true);
 const activeTab = ref<'all' | 'builtin' | 'thirdparty'>('all');
 /** 当前详情页表盘 key（空为列表视图） */
 const detailKey = ref('');
-/** 全屏查看器目标表盘 key（空为关闭） */
-const fsKey = ref('');
+/** 阅览模式：列表 / 画册（互斥平级） */
+const mode = ref<'list' | 'magazine'>('list');
 
 const install = usePluginInstall(() => props.hass);
 void install.refresh();
@@ -73,6 +75,7 @@ function toEntry(f: FaceOption): MarketEntry {
     license: f.license,
     installed: f.source === 'thirdparty' ? f.installed ?? Boolean(inst) : false,
     enabled: inst?.enabled,
+    promo: f.promo,
   };
 }
 
@@ -86,9 +89,10 @@ const builtinFaces = computed(() => allFaces.value.filter((f) => f.source === 'b
 const thirdpartyFaces = computed(() => allFaces.value.filter((f) => f.source === 'thirdparty'));
 const detailEntry = computed(() => allFaces.value.find((f) => f.key === detailKey.value) ?? null);
 
-/** 全屏查看器：表盘纯数据清单与起始下标（与「全部」Tab 同序） */
-const fsFaces = computed(() => allFaces.value.map((f) => ({ id: f.key, label: f.label })));
-const fsStartIndex = computed(() => Math.max(0, fsFaces.value.findIndex((f) => f.id === fsKey.value)));
+/** 画册模式：起始页定位到当前使用中表盘 */
+const magazineStartIndex = computed(() =>
+  Math.max(0, allFaces.value.findIndex((f) => f.value === props.modelValue)),
+);
 
 function openDetail(entry: MarketEntry): void {
   detailKey.value = entry.key;
@@ -97,12 +101,18 @@ function backToList(): void {
   detailKey.value = '';
 }
 
+/** 列表详情页选用：应用后关闭市场 */
 function useFace(entry: MarketEntry): void {
   emit('update:modelValue', entry.value);
   setTimeout(() => {
     visible.value = false;
     emit('close');
   }, 180);
+}
+
+/** 画册模式选用：应用后停留画册继续翻（当前款由 inUse 响应式标注） */
+function useFaceInMagazine(entry: MarketEntry): void {
+  emit('update:modelValue', entry.value);
 }
 
 async function onUninstall(entry: MarketEntry): Promise<void> {
@@ -147,7 +157,6 @@ function onHide(): void {
             :hour24="hour24 ?? true"
             :zoom="2"
           />
-          <button class="fs-open" @click="fsKey = detailEntry.key">全屏查看</button>
         </div>
       </template>
     </MarketDetail>
@@ -155,6 +164,22 @@ function onHide(): void {
     <!-- 列表视图 -->
     <template v-else>
       <div class="market-toolbar">
+        <div class="mode-switch" role="tablist" aria-label="阅览模式">
+          <button
+            class="mode-btn"
+            :class="{ active: mode === 'list' }"
+            role="tab"
+            :aria-selected="mode === 'list'"
+            @click="mode = 'list'"
+          >列表</button>
+          <button
+            class="mode-btn"
+            :class="{ active: mode === 'magazine' }"
+            role="tab"
+            :aria-selected="mode === 'magazine'"
+            @click="mode = 'magazine'"
+          >画册</button>
+        </div>
         <Button label="安装插件" icon="pi pi-plus" size="small" text @click="install.openInstall()" />
       </div>
       <Tabs v-model:value="activeTab" class="market-tabs">
@@ -225,17 +250,29 @@ function onHide(): void {
       @installed="install.refresh()"
     />
 
-    <!-- 全屏查看器（整屏渲染 + 翻页 + 缩放；Teleport 到 body 避免 Dialog transform 限制 fixed 定位） -->
+    <!-- 画册模式（整屏杂志版式 + 翻页 + 直接选用；Teleport 到 body 避免 Dialog transform 限制 fixed 定位） -->
     <Teleport to="body">
-      <FaceFullscreenViewer
-        v-if="fsKey"
-        :faces="fsFaces"
-        :start-index="fsStartIndex"
-        :theme="theme"
-        :seconds="seconds ?? true"
-        :hour24="hour24 ?? true"
-        @close="fsKey = ''"
-      />
+      <MagazineViewer
+        v-if="mode === 'magazine' && allFaces.length > 0"
+        :entries="allFaces"
+        :start-index="magazineStartIndex"
+        title="表盘画册"
+        use-label="使用此表盘"
+        layout="fullbleed"
+        @close="mode = 'list'"
+        @use="useFaceInMagazine"
+      >
+        <template #preview="{ entry }">
+          <MagazineFaceStage
+            :key="entry.key"
+            :face-id="entry.key"
+            :theme="theme"
+            :seconds="seconds ?? true"
+            :hour24="hour24 ?? true"
+            :hero-zoom="entry.promo?.heroZoom ?? 1"
+          />
+        </template>
+      </MagazineViewer>
     </Teleport>
   </Dialog>
 </template>
@@ -243,29 +280,36 @@ function onHide(): void {
 <style scoped>
 .market-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   padding: 10px 16px 0;
+}
+.mode-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-chrome-border, #494e52);
+  background: var(--sp-chrome-bg-2, #3f4448);
+}
+.mode-btn {
+  padding: 5px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sp-chrome-text-dim, #98a0a6);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.mode-btn.active {
+  background: var(--primary-color, #5ea0ff);
+  color: #fff;
 }
 .preview-wrap {
   position: relative;
   width: 100%;
   height: 100%;
-}
-.fs-open {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.55);
-  color: #e8ecf2;
-  font-size: 12px;
-  cursor: pointer;
-}
-.fs-open:hover {
-  background: rgba(0, 0, 0, 0.8);
 }
 .face-grid {
   display: grid;

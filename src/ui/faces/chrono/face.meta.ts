@@ -9,4 +9,10 @@ export default {
   usage: '在表盘市场选择「机械计时码表」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '分秒必争，尽在掌握',
+    subTagline: '三眼计时，机械之魂',
+    features: ['三眼计时', '测速刻度', '立体子盘'],
+  },
 };

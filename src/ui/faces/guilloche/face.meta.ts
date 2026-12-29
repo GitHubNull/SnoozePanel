@@ -9,4 +9,10 @@ export default {
   usage: '在表盘市场选择「玑镂金勋」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '玑镂刻金，腕上勋章',
+    subTagline: '香槟金盘，四眼各司其政',
+    features: ['玑镂纹盘', '四眼子盘', '香槟金色'],
+  },
 };

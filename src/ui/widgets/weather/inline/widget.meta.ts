@@ -8,4 +8,9 @@ export default {
   usage: '选中天气组件，进入样式选择切换为「单行天气」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '天气入文，自然成句',
+    features: ['内联排版', '随文而读'],
+  },
 };

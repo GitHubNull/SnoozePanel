@@ -8,4 +8,9 @@ export default {
   usage: '选中天气组件，进入样式选择切换为「卡片天气」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '一方小卡，装下天空',
+    features: ['卡片布局', '天气全览'],
+  },
 };

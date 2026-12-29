@@ -10,4 +10,10 @@ export default {
   usage: '在表盘市场选择「方形经典」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'center' as const,
+    tagline: '方寸之间，经典自成',
+    subTagline: '方壳圆角，剑针从容',
+    features: ['圆角表壳', '立体时标', '剑形指针'],
+  },
 };

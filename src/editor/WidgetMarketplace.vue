@@ -5,6 +5,7 @@
  * 参照表盘市场设计语言：
  *   - 顶部 Tab：全部 / 系统内置 / 第三方；顶部「安装插件」入口
  *   - 卡片用 WidgetPreview 实时预览，详情页展示作者 / 版本 / 简介 / 使用指南
+ *   - 双互斥阅览模式：列表 / 画册（MagazineViewer 全屏杂志版式，可直接选用）
  *   - 第三方已安装项可启用 / 停用 / 卸载；经 widgetsVersion 响应式刷新
  */
 import { computed, ref } from 'vue';
@@ -13,6 +14,8 @@ import type { WidgetStyleOption } from '@/ui/widgets/types';
 import WidgetPreview from '@/ui/components/WidgetPreview.vue';
 import MarketCard from './market/MarketCard.vue';
 import MarketDetail from './market/MarketDetail.vue';
+import MagazineViewer from './market/MagazineViewer.vue';
+import MagazineWidgetStage from './market/MagazineWidgetStage.vue';
 import PluginInstallDialog from './PluginInstallDialog.vue';
 import { usePluginInstall } from './market/usePluginInstall';
 import type { MarketEntry } from './market/types';
@@ -44,6 +47,8 @@ const emit = defineEmits<{
 const visible = ref(true);
 const activeTab = ref<'all' | 'builtin' | 'thirdparty'>('all');
 const detailKey = ref('');
+/** 阅览模式：列表 / 画册（互斥平级） */
+const mode = ref<'list' | 'magazine'>('list');
 
 const install = usePluginInstall(() => props.hass);
 void install.refresh();
@@ -73,6 +78,7 @@ function toEntry(s: WidgetStyleOption): MarketEntry {
     license: s.license,
     installed: s.source === 'thirdparty' ? s.installed ?? Boolean(inst) : false,
     enabled: inst?.enabled,
+    promo: s.promo,
   };
 }
 
@@ -86,6 +92,11 @@ const builtinStyles = computed(() => allStyles.value.filter((s) => s.source === 
 const thirdpartyStyles = computed(() => allStyles.value.filter((s) => s.source === 'thirdparty'));
 const detailEntry = computed(() => allStyles.value.find((s) => s.key === detailKey.value) ?? null);
 
+/** 画册模式：起始页定位到当前使用中样式 */
+const magazineStartIndex = computed(() =>
+  Math.max(0, allStyles.value.findIndex((s) => s.value === props.modelValue)),
+);
+
 function openDetail(entry: MarketEntry): void {
   detailKey.value = entry.key;
 }
@@ -93,12 +104,18 @@ function backToList(): void {
   detailKey.value = '';
 }
 
+/** 列表详情页选用：应用后关闭市场 */
 function selectStyle(entry: MarketEntry): void {
   emit('update:modelValue', entry.value);
   setTimeout(() => {
     visible.value = false;
     emit('close');
   }, 180);
+}
+
+/** 画册模式选用：应用后停留画册继续翻（当前款由 inUse 响应式标注） */
+function selectStyleInMagazine(entry: MarketEntry): void {
+  emit('update:modelValue', entry.value);
 }
 
 async function onUninstall(entry: MarketEntry): Promise<void> {
@@ -142,6 +159,22 @@ function onHide(): void {
     <!-- 列表视图 -->
     <template v-else>
       <div class="market-toolbar">
+        <div class="mode-switch" role="tablist" aria-label="阅览模式">
+          <button
+            class="mode-btn"
+            :class="{ active: mode === 'list' }"
+            role="tab"
+            :aria-selected="mode === 'list'"
+            @click="mode = 'list'"
+          >列表</button>
+          <button
+            class="mode-btn"
+            :class="{ active: mode === 'magazine' }"
+            role="tab"
+            :aria-selected="mode === 'magazine'"
+            @click="mode = 'magazine'"
+          >画册</button>
+        </div>
         <Button label="安装插件" icon="pi pi-plus" size="small" text @click="install.openInstall()" />
       </div>
       <Tabs v-model:value="activeTab" class="market-tabs">
@@ -193,14 +226,61 @@ function onHide(): void {
       @close="install.closeInstall()"
       @installed="install.refresh()"
     />
+
+    <!-- 画册模式（整屏杂志版式 + 翻页 + 直接选用；Teleport 到 body 避免 Dialog transform 限制 fixed 定位） -->
+    <Teleport to="body">
+      <MagazineViewer
+        v-if="mode === 'magazine' && allStyles.length > 0"
+        :entries="allStyles"
+        :start-index="magazineStartIndex"
+        :title="`${WIDGET_TYPE_LABELS[type] ?? type}画册`"
+        use-label="使用此样式"
+        layout="plate"
+        @close="mode = 'list'"
+        @use="selectStyleInMagazine"
+      >
+        <template #preview="{ entry }">
+          <MagazineWidgetStage
+            :key="entry.key"
+            :type="entry.type ?? type"
+            :style="entry.style ?? entry.value"
+            :theme="theme"
+            :hero-zoom="entry.promo?.heroZoom ?? 1"
+          />
+        </template>
+      </MagazineViewer>
+    </Teleport>
   </Dialog>
 </template>
 
 <style scoped>
 .market-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   padding: 10px 16px 0;
+}
+.mode-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-chrome-border, #494e52);
+  background: var(--sp-chrome-bg-2, #3f4448);
+}
+.mode-btn {
+  padding: 5px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sp-chrome-text-dim, #98a0a6);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.mode-btn.active {
+  background: var(--primary-color, #5ea0ff);
+  color: #fff;
 }
 .widget-grid {
   display: grid;

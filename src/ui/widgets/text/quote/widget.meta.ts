@@ -8,4 +8,9 @@ export default {
   usage: '选中文本组件，进入样式选择切换为「强调文本」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'center' as const,
+    tagline: '金句驻屏，每日一读',
+    features: ['引文排版', '文艺气质'],
+  },
 };

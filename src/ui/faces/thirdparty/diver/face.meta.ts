@@ -10,4 +10,10 @@ export default {
   id: 'diver',
   label: '潜水表',
   kind: 'analog' as const,
+  promo: {
+    layout: 'split' as const,
+    accent: '#4fa8c0',
+    tagline: '深海之上，从容读时',
+    features: ['高对比夜光', '运动气质'],
+  },
 };

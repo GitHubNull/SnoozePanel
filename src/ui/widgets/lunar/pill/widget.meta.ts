@@ -8,4 +8,9 @@ export default {
   usage: '选中农历组件，进入样式选择切换为「胶囊农历」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '一粒胶囊，藏尽四时',
+    features: ['胶囊造型', '轻巧农历'],
+  },
 };

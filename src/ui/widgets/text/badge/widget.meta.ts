@@ -8,4 +8,9 @@ export default {
   usage: '选中文本组件，进入样式选择切换为「标签文本」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '一枚徽章，一句心声',
+    features: ['徽章样式', '实体占位'],
+  },
 };

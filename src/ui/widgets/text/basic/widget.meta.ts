@@ -8,4 +8,9 @@ export default {
   usage: '在组件分类中新增文本，编辑内容，如「室温 {sensor.temp}°C」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '你想说的，都在屏上',
+    features: ['实体占位', '自由文本'],
+  },
 };

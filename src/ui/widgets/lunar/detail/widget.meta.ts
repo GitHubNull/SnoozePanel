@@ -8,4 +8,9 @@ export default {
   usage: '选中农历组件，进入样式选择切换为「详版农历」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '干支生肖，一页读懂',
+    features: ['完整农历', '干支纪年', '生肖'],
+  },
 };

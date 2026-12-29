@@ -9,4 +9,10 @@ export default {
   usage: '在表盘市场选择「开心机械」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '开心一窗，机芯可见',
+    subTagline: '摆轮律动，日芒生辉',
+    features: ['露摆轮', '日芒纹盘', '双子盘'],
+  },
 };

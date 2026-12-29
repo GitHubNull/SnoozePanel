@@ -9,4 +9,10 @@ export default {
   usage: '在表盘市场选择「极简正装」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '少即是多，留白有度',
+    subTagline: '删繁就简，只留时间本身',
+    features: ['极简刻度', '正装气质', '克制美学'],
+  },
 };

@@ -8,4 +8,9 @@ export default {
   usage: '选中日历组件，进入样式选择切换为「紧凑月历」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '小而有序，点滴不漏',
+    features: ['紧凑排布', '小空间友好'],
+  },
 };

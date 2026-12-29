@@ -58,6 +58,7 @@ function pickMeta(m: WidgetMetaModule | undefined): PluginMeta {
   if (m.usage) out.usage = m.usage;
   if (m.homepage) out.homepage = m.homepage;
   if (m.license) out.license = m.license;
+  if (m.promo) out.promo = m.promo;
   if (Array.isArray(m.schema)) out.schema = m.schema;
   return out;
 }
@@ -254,6 +255,7 @@ export function listWidgetStyleOptions(type: string): WidgetStyleOption[] {
     ...(s.usage ? { usage: s.usage } : {}),
     ...(s.homepage ? { homepage: s.homepage } : {}),
     ...(s.license ? { license: s.license } : {}),
+    ...(s.promo ? { promo: s.promo } : {}),
     ...(s.installed ? { installed: s.installed } : {}),
     ...(s.schema ? { schema: s.schema } : {}),
   }));

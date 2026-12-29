@@ -21,6 +21,30 @@ export type { PluginKind, PluginChannel, PluginManifest, PluginRecord } from '@/
 /** 属性字段控件类型 */
 export type PropertyFieldType = 'color' | 'number' | 'boolean' | 'select' | 'text' | 'textarea';
 
+/** 画册宣传页版面变体：split 左文右图 / center 上中下三段 */
+export type PromoLayout = 'split' | 'center';
+
+/**
+ * 画册宣传页定制数据（每款表盘 / 组件样式的专属广告页）。
+ * 缺省时查看器以 label/summary 合成兜底版面；配齐后按专属版面渲染。
+ */
+export interface PromoSpec {
+  /** 装饰性拉丁大字（刊头风格，缺省用 id / style 大写） */
+  latin?: string;
+  /** 广告金句标语 */
+  tagline?: string;
+  /** 副标语（一句话补充，可选） */
+  subTagline?: string;
+  /** 点缀色（金句 / 发丝线 / 页点高亮），缺省香槟金 #c8a45d */
+  accent?: string;
+  /** 版面变体，缺省 split */
+  layout?: PromoLayout;
+  /** 卖点短词列表（建议 2–4 条） */
+  features?: string[];
+  /** 主视觉缩放微调系数（默认 1，仅表盘满 bleed 渲染生效） */
+  heroZoom?: number;
+}
+
 /**
  * 属性字段写回目标：
  *   - 'option'（默认）→ component.options[key]（内置与第三方统一走 options 透传）
@@ -82,6 +106,8 @@ export interface PluginMeta {
   installed?: boolean;
   /** 属性 schema（元数据驱动属性面板） */
   schema?: PropertyField[];
+  /** 画册宣传页定制数据（缺省走兜底版面） */
+  promo?: PromoSpec;
 }
 
 /** 表盘插件注册元数据（registerFace 入参） */

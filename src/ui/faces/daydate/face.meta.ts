@@ -9,4 +9,11 @@ export default {
   usage: '在表盘市场选择「星期日志」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    accent: '#4e9e72',
+    tagline: '绿盘金壳，正装典范',
+    subTagline: '狗牙圈上，星期日历各就其位',
+    features: ['墨绿金盘', '狗牙表圈', '星期视窗', '日历凸透镜'],
+  },
 };

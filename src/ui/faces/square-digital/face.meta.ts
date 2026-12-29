@@ -10,4 +10,12 @@ export default {
   usage: '在表盘市场选择「方形数字」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'center' as const,
+    accent: '#6fb7ff',
+    tagline: '方正读时，信息有序',
+    subTagline: '大数字配日期，一屏尽览',
+    features: ['方形大屏', '大数字', '日期面板'],
+    heroZoom: 0.82,
+  },
 };

@@ -68,6 +68,7 @@ function pickMeta(m: FaceMetaModule | undefined): PluginMeta {
   if (m.usage) out.usage = m.usage;
   if (m.homepage) out.homepage = m.homepage;
   if (m.license) out.license = m.license;
+  if (m.promo) out.promo = m.promo;
   if (Array.isArray(m.schema)) out.schema = m.schema;
   return out;
 }
@@ -206,6 +207,7 @@ export function listFaceOptions(): FaceOption[] {
     ...(f.usage ? { usage: f.usage } : {}),
     ...(f.homepage ? { homepage: f.homepage } : {}),
     ...(f.license ? { license: f.license } : {}),
+    ...(f.promo ? { promo: f.promo } : {}),
     ...(f.installed ? { installed: f.installed } : {}),
     ...(f.schema ? { schema: f.schema } : {}),
   }));

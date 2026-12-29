@@ -8,4 +8,9 @@ export default {
   usage: '选中农历组件，在属性面板编辑格式模板（{lunar_month} / {lunar_day} 等）。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '农历有声，岁月有根',
+    features: ['农历日序', '干支生肖'],
+  },
 };

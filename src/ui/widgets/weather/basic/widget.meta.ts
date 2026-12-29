@@ -8,4 +8,9 @@ export default {
   usage: '选中天气组件，在属性面板选择天气实体（如 weather.home）。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '晴雨冷暖，先知一步',
+    features: ['实时天气', '温度湿度'],
+  },
 };

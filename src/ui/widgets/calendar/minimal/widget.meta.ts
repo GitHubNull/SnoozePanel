@@ -8,4 +8,9 @@ export default {
   usage: '选中日历组件，进入样式选择切换为「极简日历」。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
+  promo: {
+    layout: 'split' as const,
+    tagline: '删繁就简，只见今日',
+    features: ['弱化边框', '极简网格'],
+  },
 };
