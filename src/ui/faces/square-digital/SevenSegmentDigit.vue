@@ -6,11 +6,12 @@
  * 渲染精简：灭段合并为 1 个静态 path（永不变更），点亮段合并为 1 个荧光芯 path + 1 个外晕描边 path，
  * 每个数字仅 3 个 <path> 节点，零 SVG 滤镜、零 CSS 动画。
  */
-import { computed, useId } from 'vue';
+import { computed } from 'vue';
+import { uniqueFaceUid } from '@/ui/uid';
 
 const props = defineProps<{ digit: string }>();
 
-const coreId = `vfdCore-${useId()}`;
+const coreId = `vfdCore-${uniqueFaceUid()}`;
 
 /** 各数字点亮的段集合 */
 const SEG_MAP: Record<string, string[]> = {

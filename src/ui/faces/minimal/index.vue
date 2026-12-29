@@ -12,13 +12,14 @@
  * - 立体玫瑰金罗马字：衬线古典字形 + 金属红金渐变填字 + 细微下沿压印阴影，模拟表盘烫金浮雕；
  * - 立体切面红金棒标：双棱面明暗 + 盘面微投影；玫瑰金太妃时分针 + 烤蓝钢细秒针（圆环尾配重）+ 红金轴帽。
  */
-import { computed, useId } from 'vue';
+import { computed } from 'vue';
+import { uniqueFaceUid } from '@/ui/uid';
 import { clockHands } from '@/core/clock';
 import type { FaceProps } from '../types';
 
 const props = defineProps<FaceProps>();
 
-const uid = useId();
+const uid = uniqueFaceUid();
 const id = (name: string) => `${name}-${uid}`;
 
 const hands = computed(() => clockHands(props.now));

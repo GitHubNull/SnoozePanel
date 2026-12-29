@@ -9,13 +9,14 @@
  * - 立体棒状时标：多面棱柱结构（盘面微投影 + 左明右暗双棱面），12 点位经典双棒时标；
  * - 太妃针：时分针左右棱面一亮一暗 + 细轮廓线 + 柔和针影；秒针为烤蓝钢细针（带圆环尾配重），中心铂金轴帽。
  */
-import { computed, useId } from 'vue';
+import { computed } from 'vue';
+import { uniqueFaceUid } from '@/ui/uid';
 import { clockHands } from '@/core/clock';
 import type { FaceProps } from '../types';
 
 const props = defineProps<FaceProps>();
 
-const uid = useId();
+const uid = uniqueFaceUid();
 const id = (name: string) => `${name}-${uid}`;
 
 const hands = computed(() => clockHands(props.now));

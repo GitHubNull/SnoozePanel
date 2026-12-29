@@ -13,14 +13,15 @@
  * - 岁月痕迹：四角与边框凹槽处的氧化包浆暗斑（径向渐变自然衰减，零滤镜）、边角手摸磨损的断续亮痕、
  *   落在顶/底/左/右四条外露金属边带上的细微划痕与深色摩擦痕（合并为少数几个 path，不跨到玻璃上）。
  */
-import { computed, useId } from 'vue';
+import { computed } from 'vue';
+import { uniqueFaceUid } from '@/ui/uid';
 import { formatDate, formatClock } from '@/core/clock';
 import type { FaceProps } from '../types';
 import SevenSegmentDigit from './SevenSegmentDigit.vue';
 
 const props = defineProps<FaceProps>();
 
-const uid = useId();
+const uid = uniqueFaceUid();
 const id = (name: string) => `${name}-${uid}`;
 
 // 大时分（无秒），小秒组与 AM/PM 独立取值
