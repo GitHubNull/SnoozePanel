@@ -4,6 +4,25 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.13.0] - 2026-12-29 14:01:17
+
+### Added
+- 6 款照片级拟物机械表盘首次随 Release 分发：蓝针传承（breguet）、星期日志（daydate）、玑镂金勋（guilloche）、航海天文台（marine）、开心机械（openheart）、镂空陀飞轮（skeleton），底图 webp 全量内联进单文件产物，核心层新增 `hour24SubDialAngle`（24 小时子盘角度）与 `moonPhase`（月相计算，`LUNAR_CYCLE`）
+- 市场「画册」阅览模式：表盘市场（`FaceMarketplace.vue`）与内容组件样式市场（`WidgetMarketplace.vue`）新增与「列表」平级互斥的画册模式，整屏杂志版式（`MagazineViewer.vue` Teleport 到 body），支持左右方向键 / 页点 / 触屏横滑翻页、首屏定位当前使用中款、Esc 仅退出画册回列表（window capture 拦截，不误关底层市场 Dialog）
+- 画册内直接选用：表盘/组件样式在画册内点击「使用」立即应用到编辑器草稿并停留画册继续翻，按钮实时切换「✓ 使用中」，与列表模式「使用中」状态同步
+- 每款专属宣传页版式系统：新增 `PromoSpec` 元数据契约（`src/ui/plugins/types.ts`，含 `latin`/`tagline`/`subTagline`/`accent`/`layout`/`features`/`heroZoom`，注册表与市场条目透传），为 15 款内置表盘 + 1 款第三方样例表盘、15 款内置组件样式逐一撰写专属金句/副标语/卖点/点缀色；支持 `split`（左文案右主视觉）与 `center`（上主视觉下文案）双版面及窄屏自适应，文案区与主视觉区物理分隔零遮挡；新增 `MagazineCopy.vue`（文案区）、`MagazineFaceStage.vue` / `MagazineWidgetStage.vue`（实测包围盒自适应缩放至主视觉区 85%/82%，首帧隐藏防跳变）；未配 promo 的第三方款式自动兜底排版
+
+### Removed
+- 移除旧表盘全屏查看器 `FaceFullscreenViewer.vue`（原「全屏查看」入口由互斥的画册模式取代；列表详情页与画册模式职责分离）
+
+## [0.12.0] - 2026-10-18
+
+### Added
+- 3 款方形表盘：方形经典（square-classic）、方形数字（square-digital）、方形艺术（square-art，现代几何风格），内置表盘数由 6 款扩至 9 款
+
+### Fixed
+- chrono 秒针末端圆点改深红色并去掉尾部配重圆点
+
 ## [0.11.4] - 2026-10-08 00:33:32
 
 ### Fixed
