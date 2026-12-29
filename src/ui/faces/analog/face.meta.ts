@@ -3,16 +3,17 @@ export default {
   label: '经典模拟',
   kind: 'analog' as const,
   author: 'SnoozePanel 官方',
-  version: '1.0.0',
-  summary: '经典指针表盘，演绎传统机械腕表质感。',
-  description: '以时针、分针、秒针呈现时间，表盘刻度清晰，适合喜欢传统腕表外观的用户。',
+  version: '2.0.0',
+  summary: 'Calatrava 式铂金正装大三针：银日芒盘面、立体切面棒标与多面太妃针、烤蓝钢秒针。',
+  description:
+    '保持正圆轮廓与经典大三针布局不变，升级为世界级正装腕表质感：镜面抛光铂金表圈（多波段剖面反光与倒角高光）、细腻银日芒盘面与外圈 60 颗分钟珍珠点、12 点位双棒立体切面白金时标、左右棱面太妃时分针配烤蓝钢细秒针（圆环尾配重）与铂金轴帽。',
   usage: '在表盘市场选择「经典模拟」，可搭配日期 / 天气等组件使用。',
   homepage: 'https://github.com/snoozepanel/snoozepanel',
   license: 'MIT',
   promo: {
     layout: 'split' as const,
-    tagline: '经典，永不退场',
-    subTagline: '三针从容，刻度分明，一如百年前的模样',
-    features: ['传统三针', '清晰刻度', '隽永造型'],
+    tagline: '铂金极简，正装之巅',
+    subTagline: '日芒银盘之上，太妃针从容划过',
+    features: ['铂金抛光表圈', '立体切面棒标', '烤蓝钢秒针'],
   },
 };
