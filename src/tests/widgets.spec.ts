@@ -23,6 +23,15 @@ const NOW = new Date(2026, 8, 12, 10, 8, 30);
 /** 全部内置类型 id */
 const TYPES = ['calendar', 'date', 'lunar', 'weather', 'text'];
 
+/** 各类型内置样式数量（calendar 含 basic/compact/minimal/desk 四款，其余三款） */
+const BUILTIN_COUNT: Record<string, number> = {
+  calendar: 4,
+  date: 3,
+  lunar: 3,
+  weather: 3,
+  text: 3,
+};
+
 /** 带一条 weather 实体状态的 mock hass */
 function mockHass(): HassLike {
   return {
@@ -54,11 +63,11 @@ describe('内容组件注册表（类型/样式两级）', () => {
     expect(Object.keys(WIDGET_TYPE_LABELS).sort()).toEqual([...TYPES].sort());
   });
 
-  it('每类型含 3 款内置 + 1 款第三方（共 4 样式）', () => {
+  it('每类型含 N 款内置 + 1 款第三方样式', () => {
     for (const t of TYPES) {
       const styles = listWidgetStyles(t);
-      expect(styles).toHaveLength(4);
-      expect(styles.filter((s) => s.source === 'builtin')).toHaveLength(3);
+      expect(styles).toHaveLength(BUILTIN_COUNT[t] + 1);
+      expect(styles.filter((s) => s.source === 'builtin')).toHaveLength(BUILTIN_COUNT[t]);
       expect(styles.filter((s) => s.source === 'thirdparty')).toHaveLength(1);
     }
   });
@@ -108,7 +117,7 @@ describe('内容组件注册表（类型/样式两级）', () => {
   it('内置样式携带完整元数据（作者/版本/简介/详情/指南/主页/协议）', () => {
     for (const t of TYPES) {
       const builtins = listWidgetStyleOptions(t).filter((o) => o.source === 'builtin');
-      expect(builtins).toHaveLength(3);
+      expect(builtins).toHaveLength(BUILTIN_COUNT[t]);
       for (const o of builtins) {
         expect(o.author).toBeTruthy();
         expect(o.version).toBeTruthy();
@@ -207,6 +216,37 @@ describe('内容组件渲染（遍历全部样式真实挂载）', () => {
     const headers = wrapper.findAll('thead th').map((th) => th.text());
     expect(headers[0]).toBe('一');
     expect(headers[6]).toBe('日');
+    wrapper.unmount();
+  });
+
+  it('calendar desk 周日为首列；节气日显示节气名并标红', () => {
+    // NOW = 2026-09-12（周六）；2026-09 白露=7 日、秋分=23 日
+    const wrapper = mount(getWidget('calendar', 'desk').component, {
+      props: props({ options: { week_start: 0 } }),
+    });
+    const headers = wrapper.findAll('.wh-cn').map((el) => el.text());
+    expect(headers).toEqual(['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']);
+    // 7 号格副文本为「白露」且带 term 标记
+    const cells = wrapper.findAll('.day');
+    const day7 = cells.find((c) => c.find('.num').exists() && c.find('.num').text() === '7');
+    expect(day7).toBeTruthy();
+    expect(day7!.find('.sub').text()).toBe('白露');
+    expect(day7!.find('.sub').classes()).toContain('term');
+    // 12 号（周六）为周末列（today 标记基于真实时钟，不在此断言）
+    const day12 = cells.find((c) => c.find('.num').exists() && c.find('.num').text() === '12');
+    expect(day12!.classes()).toContain('weekend');
+    // 首格为上月留白
+    expect(cells[0].classes()).toContain('blank');
+    wrapper.unmount();
+  });
+
+  it('calendar desk 关闭农历与节气后无副文本', () => {
+    const wrapper = mount(getWidget('calendar', 'desk').component, {
+      props: props({ options: { week_start: 1, show_lunar: false, show_solar_term: false } }),
+    });
+    expect(wrapper.findAll('.sub')).toHaveLength(0);
+    // 横幅节气条亦隐藏
+    expect(wrapper.find('.terms').exists()).toBe(false);
     wrapper.unmount();
   });
 });
