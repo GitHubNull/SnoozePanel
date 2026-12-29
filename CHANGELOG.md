@@ -4,6 +4,11 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.15.1] - 2026-12-29 21:18:29
+
+### Fixed
+- 修复平板等较矮视口下表盘/内容组件样式市场详情页预览被压成极扁横条、表盘缩成中央小点的问题：共享组件 `MarketDetail.vue` 的 `.detail-preview` 增加 `flex-shrink: 0`，避免 `overflow:hidden` 使 flex 自动最小高度归零并在限高链内过度收缩，保持 `16 / 9` 宽高比，超高内容交由 `.detail-scroll` 正常滚动；已按 1280×800 / 1366×768 / 1024×600 实测几何与滚动交互验证
+
 ## [0.15.0] - 2026-12-29 20:37:16
 
 ### Added
